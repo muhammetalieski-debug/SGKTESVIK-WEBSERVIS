@@ -88,10 +88,10 @@ internal sealed class ViziteBaglantiIstemcisi(IHttpClientFactory http, SgkSecene
         return new SgkGirisSonucu(sonuc, sonuc == BaglantiSonucu.Basarili ? null : kod, aciklama, y.Durum);
     }
 
-    private static string? Oge(XDocument belge, string ad) =>
+    internal static string? Oge(XDocument belge, string ad) =>
         belge.Descendants().FirstOrDefault(e => e.Name.LocalName == ad && !e.HasElements)?.Value.Trim();
 
-    private static string Zarf(string kullanici, string isyeriKodu, string sifre) => string.Create(CultureInfo.InvariantCulture, $"""
+    internal static string Zarf(string kullanici, string isyeriKodu, string sifre) => string.Create(CultureInfo.InvariantCulture, $"""
         <soapenv:Envelope xmlns:soapenv="{SoapAdAlani}" xmlns:ser="{AdAlani}"><soapenv:Body><ser:wsLogin><kullaniciAdi>{SecurityElement.Escape(kullanici)}</kullaniciAdi><isyeriKodu>{SecurityElement.Escape(isyeriKodu)}</isyeriKodu><isyeriSifresi>{SecurityElement.Escape(sifre)}</isyeriSifresi></ser:wsLogin></soapenv:Body></soapenv:Envelope>
         """);
 

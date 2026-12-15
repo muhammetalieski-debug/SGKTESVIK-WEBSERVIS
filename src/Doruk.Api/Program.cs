@@ -117,6 +117,7 @@ try
     v1.MapSgkBaglantiEndpoints();
     v1.MapBildirimEndpoints();
     v1.MapIceAktarmaEndpoints();
+    v1.MapViziteEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

@@ -6,6 +6,7 @@ using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
 using Doruk.Domain.Sgk;
+using Doruk.Domain.Vizite;
 using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -44,6 +45,12 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
 
+    public DbSet<ViziteRaporu> ViziteRaporlari => Set<ViziteRaporu>();
+
+    public DbSet<ViziteSorgusu> ViziteSorgulari => Set<ViziteSorgusu>();
+
+    public DbSet<ViziteSorguSonucu> ViziteSorguSonuclari => Set<ViziteSorguSonucu>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     internal DbSet<VeriAnahtari> VeriAnahtarlari => Set<VeriAnahtari>();
@@ -70,6 +77,9 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
         builder.Entity<IsyeriSgkKimligi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<SgkBaglantiDurumu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<Bildirim>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<ViziteRaporu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<ViziteSorgusu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<ViziteSorguSonucu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<SgkCagriKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<DenetimKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<Workplace>().HasQueryFilter(e =>

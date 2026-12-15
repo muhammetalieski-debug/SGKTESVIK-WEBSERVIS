@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Denetim.ISgkCagriGunlugu, Loglama.SgkCagriGunlugu>();
         services.AddScoped<Application.Sgk.ISgkHataKodlari, Sgk.SgkHataKodlari>();
         services.AddScoped<Application.Sgk.IBildirimAlicilari, Sgk.BildirimAlicilari>();
+        services.AddSingleton<Vizite.ViziteSorguKuyrugu>();
         services.AddDorukKasa(configuration);
         var healthChecks = services.AddHealthChecks();
 

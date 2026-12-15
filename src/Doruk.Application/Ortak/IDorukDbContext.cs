@@ -4,6 +4,7 @@ using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Sgk;
+using Doruk.Domain.Vizite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Doruk.Application.Ortak;
@@ -29,6 +30,12 @@ public interface IDorukDbContext
     DbSet<SgkHataKodu> SgkHataKodlari { get; }
 
     DbSet<Bildirim> Bildirimler { get; }
+
+    DbSet<ViziteRaporu> ViziteRaporlari { get; }
+
+    DbSet<ViziteSorgusu> ViziteSorgulari { get; }
+
+    DbSet<ViziteSorguSonucu> ViziteSorguSonuclari { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

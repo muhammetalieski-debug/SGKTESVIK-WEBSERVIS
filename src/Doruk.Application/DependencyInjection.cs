@@ -20,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<Sgk.BaglantiTestiService>();
         services.AddScoped<Bildirimler.BildirimService>();
         services.AddScoped<IceAktarma.IsyeriIceAktarmaService>();
+        services.AddScoped<Vizite.ViziteSorguService>();
+        services.AddScoped<Vizite.ViziteSorguYurutucu>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

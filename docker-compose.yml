@@ -47,6 +47,7 @@ services:
       Kurulum__IlkYonetici__Parola: ${DORUK_ILK_YONETICI_PAROLA:-}
       # TLS ters vekilde (IIS / nginx / Caddy) sonlandırılır; konteyner içi HTTP'dir.
       Guvenlik__HttpsYonlendirme: "false"
+      Sgk__Vizite__Etkin: ${SGK_VIZITE_ETKIN:-false}
     extra_hosts:
       # Vault aynı sunucuda (konteyner dışında) çalışıyorsa erişim için.
       - "host.docker.internal:host-gateway"
@@ -71,6 +72,8 @@ services:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
       Loglama__SgkCagriSaklamaGun: ${SGK_CAGRI_SAKLAMA_GUN:-90}
+      Sgk__Vizite__Etkin: ${SGK_VIZITE_ETKIN:-false}
+      Vizite__EsZamanliIsyeri: ${VIZITE_ES_ZAMANLI_ISYERI:-3}
 
 volumes:
   pgdata:
