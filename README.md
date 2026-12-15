@@ -70,6 +70,7 @@ dotnet ef database update 0 -p src/Doruk.Infrastructure -s src/Doruk.Infrastruct
 - Windows Server / IIS: [docs/kurulum/iis.md](docs/kurulum/iis.md)
 - Denetim kaydı, log maskeleme ve saklama: [docs/kurulum/denetim.md](docs/kurulum/denetim.md)
 - SGK bağlantı testi ve ayarları: [docs/kurulum/sgk-baglanti.md](docs/kurulum/sgk-baglanti.md)
+- Toplu işyeri ve şifre içe aktarma: [docs/kurulum/toplu-ice-aktarma.md](docs/kurulum/toplu-ice-aktarma.md)
 
 ## Güvenlik kuralları
 

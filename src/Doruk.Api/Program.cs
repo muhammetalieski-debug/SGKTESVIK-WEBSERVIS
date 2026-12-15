@@ -116,6 +116,7 @@ try
     v1.MapDenetimEndpoints();
     v1.MapSgkBaglantiEndpoints();
     v1.MapBildirimEndpoints();
+    v1.MapIceAktarmaEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

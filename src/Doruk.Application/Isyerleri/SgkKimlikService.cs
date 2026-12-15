@@ -107,8 +107,10 @@ public sealed class SgkKimlikService(IDorukDbContext db, ITenantContext tenant, 
             Ayrinti = new { alanlar = alanlar.Select(a => a.ToString()).ToArray() },
         });
 
-    private static List<(SgkKimlikAlani Alan, string Deger)> Dogrula(SgkKimlikGuncelle i)
+    /// <summary>Girilen alanları doğrular; hata mesajları girilen değeri içermez.</summary>
+    public static List<(SgkKimlikAlani Alan, string Deger)> Dogrula(SgkKimlikGuncelle i)
     {
+        ArgumentNullException.ThrowIfNull(i);
         var sonuc = new List<(SgkKimlikAlani, string)>();
         if (i.KullaniciAdi is { } ka)
         {
