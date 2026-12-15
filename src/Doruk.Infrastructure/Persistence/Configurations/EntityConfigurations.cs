@@ -157,7 +157,40 @@ internal sealed class DenetimKaydiConfiguration : IEntityTypeConfiguration<Denet
         b.Property(x => x.HedefId).HasColumnName("target_id").HasMaxLength(DenetimKaydi.HedefMaxLength);
         b.Property(x => x.AyrintiJson).HasColumnName("details").HasColumnType("jsonb");
         b.Property(x => x.Zaman).HasColumnName("occurred_at");
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Sonuc).HasColumnName("result").HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.IpAdresi).HasColumnName("ip_address").HasMaxLength(DenetimKaydi.IpMaxLength);
+        b.Property(x => x.KorelasyonId).HasColumnName("correlation_id").HasMaxLength(DenetimKaydi.KorelasyonMaxLength);
+        // Zincirdeki sıra numarası veritabanı tetikleyicisince atanır; uygulamanın gönderdiği değer (0) yok sayılır.
+        // Bilerek "üretilen değer" olarak işaretlenmez: INSERT ... RETURNING, giriş akışında (kiracı henüz
+        // bilinmezken) okuma politikasına takılırdı.
+        b.Property(x => x.Sira).HasColumnName("seq").ValueGeneratedNever();
         b.HasIndex(x => new { x.TenantId, x.Zaman });
+        b.HasIndex(x => new { x.TenantId, x.Sira }).IsUnique().AreNullsDistinct(false);
+    }
+}
+
+internal sealed class SgkCagriKaydiConfiguration : IEntityTypeConfiguration<SgkCagriKaydi>
+{
+    public void Configure(EntityTypeBuilder<SgkCagriKaydi> b)
+    {
+        b.ToTable("sgk_call_logs");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Servis).HasColumnName("service").HasMaxLength(SgkCagriKaydi.ServisMaxLength).IsRequired();
+        b.Property(x => x.Islem).HasColumnName("operation").HasMaxLength(SgkCagriKaydi.IslemMaxLength).IsRequired();
+        b.Property(x => x.Baslangic).HasColumnName("started_at");
+        b.Property(x => x.SureMs).HasColumnName("duration_ms");
+        b.Property(x => x.HttpDurum).HasColumnName("http_status");
+        b.Property(x => x.SgkHataKodu).HasColumnName("sgk_error_code").HasMaxLength(SgkCagriKaydi.HataKoduMaxLength);
+        b.Property(x => x.Basarili).HasColumnName("success");
+        b.Property(x => x.Istek).HasColumnName("request_masked").HasMaxLength(SgkCagriKaydi.GovdeMaxLength);
+        b.Property(x => x.Yanit).HasColumnName("response_masked").HasMaxLength(SgkCagriKaydi.GovdeMaxLength);
+        b.Property(x => x.KorelasyonId).HasColumnName("correlation_id").HasMaxLength(DenetimKaydi.KorelasyonMaxLength);
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        // Saklama süresi silmesi ve firma bazlı listeleme için.
+        b.HasIndex(x => x.Baslangic);
+        b.HasIndex(x => new { x.TenantId, x.Baslangic });
     }
 }
 

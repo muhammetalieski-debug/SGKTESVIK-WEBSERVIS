@@ -1,11 +1,10 @@
+using Doruk.Application;
 using Doruk.Infrastructure;
+using Doruk.Infrastructure.Loglama;
 using Doruk.Worker;
 using Serilog;
-using Serilog.Formatting.Compact;
 
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console(new RenderedCompactJsonFormatter())
-    .CreateBootstrapLogger();
+Log.Logger = DorukLoglama.BaslangicLogger();
 
 try
 {
@@ -14,15 +13,18 @@ try
     // Windows Server'da Windows Hizmeti olarak, Docker'da konsol süreci olarak çalışır.
     builder.Services.AddWindowsService(options => options.ServiceName = "Doruk Worker");
 
-    builder.Services.AddSerilog((services, configuration) => configuration
-        .ReadFrom.Configuration(builder.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("Uygulama", "Doruk.Worker")
-        .WriteTo.Console(new RenderedCompactJsonFormatter()));
+    // Tüm log çıktısı maskelenir: şifre, TC kimlik numarası, belirteç vb. (bkz. LogMaskeleyici).
+    builder.Services.AddSerilog((services, configuration) =>
+        DorukLoglama.Yapilandir(configuration, builder.Configuration, services, "Doruk.Worker"));
 
+    builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddHostedService<HeartbeatService>();
+    if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Doruk")))
+    {
+        builder.Services.AddSingleton<Doruk.Infrastructure.Denetim.GunlukBakim>();
+        builder.Services.AddHostedService<BakimService>();
+    }
 
     await builder.Build().RunAsync().ConfigureAwait(false);
 }

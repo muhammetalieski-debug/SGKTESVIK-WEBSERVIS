@@ -64,6 +64,9 @@ setx /M ConnectionStrings__Doruk "Host=...;Database=doruk;Username=doruk_app;Pas
 sc.exe start DorukWorker
 ```
 
+Worker günde bir denetim zincirini doğrular ve SGK çağrı loglarının saklama süresini (`Loglama__SgkCagriSaklamaGun`,
+varsayılan 90) uygular. Logları dosyaya yazacaksanız maskeli biçimleyiciyi kullanın (bkz. [denetim.md](denetim.md)).
+
 ## Anahtar kasası (DPAPI)
 
 API uygulama havuzuna `Kasa__Saglayici=Dpapi` ortam değişkenini ekleyin (yukarıdaki `appcmd` yöntemiyle).

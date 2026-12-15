@@ -70,6 +70,7 @@ services:
     environment:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
+      Loglama__SgkCagriSaklamaGun: ${SGK_CAGRI_SAKLAMA_GUN:-90}
 
 volumes:
   pgdata:

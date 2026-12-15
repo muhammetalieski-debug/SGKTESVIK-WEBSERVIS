@@ -40,12 +40,16 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
     internal DbSet<VeriAnahtari> VeriAnahtarlari => Set<VeriAnahtari>();
 
+    internal DbSet<SgkCagriKaydi> SgkCagriKayitlari => Set<SgkCagriKaydi>();
+
     // Sorgu filtrelerinde kullanılan bağlam değerleri; EF her sorguda bu özellikleri yeniden okur.
     private Guid? AktifTenantId => tenant.TenantId;
 
     private Guid? AktifKullaniciId => tenant.KullaniciId;
 
     private bool TumIsyerleri => tenant.TumIsyerleri;
+
+    private bool AktifSuper => tenant.SuperYonetici;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -56,6 +60,8 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
         builder.Entity<Company>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<IsyeriYetkisi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<IsyeriSgkKimligi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<SgkCagriKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
+        builder.Entity<DenetimKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<Workplace>().HasQueryFilter(e =>
             e.TenantId == AktifTenantId
             && (TumIsyerleri || IsyeriYetkileri.Any(y => y.IsyeriId == e.Id && y.KullaniciId == AktifKullaniciId && y.Sorgu)));

@@ -1,3 +1,4 @@
+using Doruk.Application.Denetim;
 using Doruk.Application.Ortak;
 using Doruk.Domain.Isyerleri;
 using Microsoft.EntityFrameworkCore;
@@ -42,7 +43,7 @@ public sealed record IsyeriOlustur(Guid SirketId, string SicilNo, string Unvan);
 public sealed record IsyeriGuncelle(string SicilNo, string Unvan, bool Aktif, uint Surum);
 
 /// <summary>İşyeri yönetimi; her zaman isteği yapanın kiracısıyla sınırlıdır.</summary>
-public sealed class IsyeriService(IDorukDbContext db, ITenantContext tenant)
+public sealed class IsyeriService(IDorukDbContext db, ITenantContext tenant, DenetimKaydedici denetim)
 {
     public async Task<Sayfa<IsyeriDto>> ListeleAsync(SayfaIstegi istek, Guid? sirketId, string? ara, CancellationToken ct)
     {
@@ -87,6 +88,7 @@ public sealed class IsyeriService(IDorukDbContext db, ITenantContext tenant)
         await BenzersizMi(sicil.Deger, null, ct).ConfigureAwait(false);
         var w = new Workplace(tenantId, komut.SirketId, sicil, komut.Unvan);
         db.Workplaces.Add(w);
+        denetim.Ekle(new DenetimOlayi("isyeri.olustur", "isyeri", w.Id.ToString()) { IsyeriId = w.Id, Ayrinti = new { sirketId = w.CompanyId } });
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return await GetirAsync(w.Id, ct).ConfigureAwait(false);
     }
@@ -100,6 +102,7 @@ public sealed class IsyeriService(IDorukDbContext db, ITenantContext tenant)
         var sicil = SicilNo.Parse(komut.SicilNo);
         await BenzersizMi(sicil.Deger, w.Id, ct).ConfigureAwait(false);
         w.Guncelle(sicil, komut.Unvan, komut.Aktif);
+        denetim.Ekle(new DenetimOlayi("isyeri.guncelle", "isyeri", w.Id.ToString()) { IsyeriId = w.Id, Ayrinti = new { aktif = komut.Aktif } });
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return await GetirAsync(id, ct).ConfigureAwait(false);
     }

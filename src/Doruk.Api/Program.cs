@@ -5,26 +5,21 @@ using Doruk.Api.Guvenlik;
 using Doruk.Api.Hosting;
 using Doruk.Application;
 using Doruk.Infrastructure;
+using Doruk.Infrastructure.Loglama;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
-using Serilog.Formatting.Compact;
 
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console(new RenderedCompactJsonFormatter())
-    .CreateBootstrapLogger();
+Log.Logger = DorukLoglama.BaslangicLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
     // IIS altında çalışırken in-process barındırma kullanılır; Docker'da Kestrel.
-    builder.Services.AddSerilog((services, configuration) => configuration
-        .ReadFrom.Configuration(builder.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("Uygulama", "Doruk.Api")
-        .WriteTo.Console(new RenderedCompactJsonFormatter()));
+    // Tüm log çıktısı maskelenir: şifre, TC kimlik numarası, belirteç vb. (bkz. LogMaskeleyici).
+    builder.Services.AddSerilog((services, configuration) =>
+        DorukLoglama.Yapilandir(configuration, builder.Configuration, services, "Doruk.Api"));
 
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<DorukExceptionHandler>();
@@ -66,6 +61,8 @@ try
     app.UseSerilogRequestLogging(options =>
         options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} → {StatusCode} ({Elapsed:0} ms)");
     app.UseMiddleware<SecurityHeadersMiddleware>();
+    // İstisna işleyicisinin dışında: hizmetlerin ForbiddenException'ı 403'e çevrildikten sonra da görülür.
+    app.UseMiddleware<ErisimReddiDenetimiMiddleware>();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
 
@@ -114,6 +111,7 @@ try
     v1.MapIsyeriEndpoints();
     v1.MapSgkKimlikEndpoints();
     v1.MapKasaEndpoints();
+    v1.MapDenetimEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

@@ -1,3 +1,4 @@
+using Doruk.Application.Denetim;
 using Doruk.Application.Ortak;
 using Doruk.Domain.Kiracilar;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ public sealed record SirketOlustur(string Unvan, string VergiNo);
 public sealed record SirketGuncelle(string Unvan, string VergiNo, uint Surum);
 
 /// <summary>Şirket yönetimi; her zaman isteği yapanın kiracısıyla sınırlıdır.</summary>
-public sealed class SirketService(IDorukDbContext db, ITenantContext tenant)
+public sealed class SirketService(IDorukDbContext db, ITenantContext tenant, DenetimKaydedici denetim)
 {
     public async Task<Sayfa<SirketDto>> ListeleAsync(SayfaIstegi istek, string? ara, CancellationToken ct)
     {
@@ -44,6 +45,7 @@ public sealed class SirketService(IDorukDbContext db, ITenantContext tenant)
         var c = new Company(tenant.GerekliTenantId, komut.Unvan, komut.VergiNo);
         await BenzersizMi(c.VergiNo, null, ct).ConfigureAwait(false);
         db.Companies.Add(c);
+        denetim.Ekle(new DenetimOlayi("sirket.olustur", "sirket", c.Id.ToString()));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return new SirketDto(c.Id, c.Unvan, c.VergiNo, 0, c.Surum);
     }
@@ -56,6 +58,7 @@ public sealed class SirketService(IDorukDbContext db, ITenantContext tenant)
         SurumKontrolu.Dogrula(c.Surum, komut.Surum);
         c.Guncelle(komut.Unvan, komut.VergiNo);
         await BenzersizMi(c.VergiNo, c.Id, ct).ConfigureAwait(false);
+        denetim.Ekle(new DenetimOlayi("sirket.guncelle", "sirket", c.Id.ToString()));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return await GetirAsync(id, ct).ConfigureAwait(false);
     }

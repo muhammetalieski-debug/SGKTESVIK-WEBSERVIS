@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Doruk.Api.Guvenlik;
+using Doruk.Application.Denetim;
+using Doruk.Domain.Denetim;
 using Doruk.Infrastructure.Kimlik;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -44,9 +46,14 @@ internal static partial class AuthEndpoints
 
         g.MapPost("/giris", Giris).AllowAnonymous();
         g.MapPost("/totp", Totp).AllowAnonymous();
-        g.MapPost("/cikis", async (SignInManager<Kullanici> signIn) =>
+        g.MapPost("/cikis", async (SignInManager<Kullanici> signIn, ClaimsPrincipal principal, DenetimKaydedici denetim, CancellationToken ct) =>
         {
             await signIn.SignOutAsync().ConfigureAwait(false);
+            if (Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+            {
+                await denetim.KaydetAsync(new DenetimOlayi("oturum.cikis", "kullanici", id.ToString()), ct).ConfigureAwait(false);
+            }
+
             return TypedResults.NoContent();
         }).AllowAnonymous();
 
@@ -60,7 +67,7 @@ internal static partial class AuthEndpoints
     }
 
     private static async Task<Results<Ok<GirisSonucu>, ProblemHttpResult>> Giris(
-        GirisIstegi istek, SignInManager<Kullanici> signIn, OzelKapsam ozel, ILoggerFactory lf)
+        GirisIstegi istek, SignInManager<Kullanici> signIn, OzelKapsam ozel, DenetimKaydedici denetim, ILoggerFactory lf, CancellationToken ct)
     {
         var logger = lf.CreateLogger("Doruk.Oturum");
         // Kullanıcı henüz doğrulanmadığı için kiracı bilinmez: kayıt e-postayla, dar kapsamlı RLS izniyle aranır.
@@ -69,26 +76,33 @@ internal static partial class AuthEndpoints
         if (user is null || !user.Aktif)
         {
             LogBasarisiz(logger, "bilinmeyen-veya-pasif");
+            // Denenen e-posta kişisel veridir ve kaydedilmez; yalnızca sonuç.
+            await Denetle(denetim, "oturum.giris", user, DenetimSonucu.Basarisiz, new { neden = user is null ? "bilinmeyen" : "pasif" }, ct).ConfigureAwait(false);
             return Hata();
         }
 
         var sonuc = await signIn.PasswordSignInAsync(user, istek.Parola ?? string.Empty, isPersistent: false, lockoutOnFailure: true).ConfigureAwait(false);
         if (sonuc.RequiresTwoFactor)
         {
+            await Denetle(denetim, "oturum.parola_dogrulandi", user, DenetimSonucu.Basarili, new { sonraki = "totp" }, ct).ConfigureAwait(false);
             return TypedResults.Ok(new GirisSonucu("TotpGerekli", null));
         }
 
         if (!sonuc.Succeeded)
         {
-            LogBasarisiz(logger, sonuc.IsLockedOut ? "kilitli" : "parola");
+            var neden = sonuc.IsLockedOut ? "kilitli" : "parola";
+            LogBasarisiz(logger, neden);
+            await Denetle(denetim, "oturum.giris", user, DenetimSonucu.Basarisiz, new { neden }, ct).ConfigureAwait(false);
             return Hata();
         }
 
-        return TypedResults.Ok(await Basarili(user, signIn, logger).ConfigureAwait(false));
+        var cevap = await Basarili(user, signIn, logger).ConfigureAwait(false);
+        await Denetle(denetim, "oturum.giris", user, DenetimSonucu.Basarili, new { yontem = "parola" }, ct).ConfigureAwait(false);
+        return TypedResults.Ok(cevap);
     }
 
     private static async Task<Results<Ok<GirisSonucu>, ProblemHttpResult>> Totp(
-        TotpIstegi istek, SignInManager<Kullanici> signIn, OzelKapsam ozel, ILoggerFactory lf)
+        TotpIstegi istek, SignInManager<Kullanici> signIn, OzelKapsam ozel, DenetimKaydedici denetim, ILoggerFactory lf, CancellationToken ct)
     {
         var logger = lf.CreateLogger("Doruk.Oturum");
         using var _ = ozel.KimlikIslemiBaslat();
@@ -102,13 +116,18 @@ internal static partial class AuthEndpoints
         var sonuc = istek.KurtarmaKodu
             ? await signIn.TwoFactorRecoveryCodeSignInAsync(kod).ConfigureAwait(false)
             : await signIn.TwoFactorAuthenticatorSignInAsync(kod, isPersistent: false, rememberClient: false).ConfigureAwait(false);
+        var yontem = istek.KurtarmaKodu ? "kurtarma_kodu" : "totp";
         if (!sonuc.Succeeded)
         {
-            LogBasarisiz(logger, sonuc.IsLockedOut ? "kilitli" : "totp");
+            var neden = sonuc.IsLockedOut ? "kilitli" : yontem;
+            LogBasarisiz(logger, neden);
+            await Denetle(denetim, "oturum.giris", user, DenetimSonucu.Basarisiz, new { neden }, ct).ConfigureAwait(false);
             return Hata("Doğrulama kodu hatalı ya da hesap geçici olarak kilitli.");
         }
 
-        return TypedResults.Ok(await Basarili(user, signIn, logger).ConfigureAwait(false));
+        var cevap = await Basarili(user, signIn, logger).ConfigureAwait(false);
+        await Denetle(denetim, "oturum.giris", user, DenetimSonucu.Basarili, new { yontem }, ct).ConfigureAwait(false);
+        return TypedResults.Ok(cevap);
     }
 
     private static async Task<GirisSonucu> Basarili(Kullanici user, SignInManager<Kullanici> signIn, ILogger logger)
@@ -125,7 +144,7 @@ internal static partial class AuthEndpoints
         Bilgi(principal, await users.GetUserAsync(principal).ConfigureAwait(false));
 
     private static async Task<Results<NoContent, ProblemHttpResult>> ParolaDegistir(
-        ParolaDegistirIstegi istek, ClaimsPrincipal principal, SignInManager<Kullanici> signIn)
+        ParolaDegistirIstegi istek, ClaimsPrincipal principal, SignInManager<Kullanici> signIn, DenetimKaydedici denetim, CancellationToken ct)
     {
         var user = await signIn.UserManager.GetUserAsync(principal).ConfigureAwait(false);
         if (user is null)
@@ -141,6 +160,8 @@ internal static partial class AuthEndpoints
         var sonuc = await signIn.UserManager.ChangePasswordAsync(user, istek.MevcutParola ?? string.Empty, istek.YeniParola ?? string.Empty).ConfigureAwait(false);
         if (!sonuc.Succeeded)
         {
+            // Hata kodları parola içermez (ör. PasswordMismatch, PasswordTooShort).
+            await Denetle(denetim, "oturum.parola_degistir", user, DenetimSonucu.Basarisiz, new { hatalar = sonuc.Errors.Select(e => e.Code).ToArray() }, ct).ConfigureAwait(false);
             return Hata(string.Join(" ", sonuc.Errors.Select(e => e.Description)), StatusCodes.Status400BadRequest);
         }
 
@@ -148,11 +169,12 @@ internal static partial class AuthEndpoints
         await signIn.UserManager.UpdateAsync(user).ConfigureAwait(false);
         // Oturumu yeni bilgilerle yenile (kısıt claim'i kalkar; diğer oturumlar güvenlik damgasıyla düşer).
         await signIn.RefreshSignInAsync(user).ConfigureAwait(false);
+        await Denetle(denetim, "oturum.parola_degistir", user, DenetimSonucu.Basarili, null, ct).ConfigureAwait(false);
         return TypedResults.NoContent();
     }
 
     private static async Task<Results<Ok<TotpKurulumBilgisi>, ProblemHttpResult>> TotpKurulum(
-        ClaimsPrincipal principal, SignInManager<Kullanici> signIn)
+        ClaimsPrincipal principal, SignInManager<Kullanici> signIn, DenetimKaydedici denetim, CancellationToken ct)
     {
         var user = await signIn.UserManager.GetUserAsync(principal).ConfigureAwait(false);
         if (user is null)
@@ -174,11 +196,12 @@ internal static partial class AuthEndpoints
             UrlEncoder.Default.Encode("DORUK SGK"),
             UrlEncoder.Default.Encode(user.Email ?? string.Empty),
             anahtar);
+        await Denetle(denetim, "oturum.totp_kurulum", user, DenetimSonucu.Basarili, null, ct).ConfigureAwait(false);
         return TypedResults.Ok(new TotpKurulumBilgisi(anahtar, uri));
     }
 
     private static async Task<Results<Ok<TotpEtkinlestirmeSonucu>, ProblemHttpResult>> TotpEtkinlestir(
-        TotpIstegi istek, ClaimsPrincipal principal, SignInManager<Kullanici> signIn)
+        TotpIstegi istek, ClaimsPrincipal principal, SignInManager<Kullanici> signIn, DenetimKaydedici denetim, CancellationToken ct)
     {
         var users = signIn.UserManager;
         var user = await users.GetUserAsync(principal).ConfigureAwait(false);
@@ -191,14 +214,28 @@ internal static partial class AuthEndpoints
         var gecerli = await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, kod).ConfigureAwait(false);
         if (!gecerli)
         {
+            await Denetle(denetim, "oturum.totp_etkinlestir", user, DenetimSonucu.Basarisiz, null, ct).ConfigureAwait(false);
             return Hata("Doğrulama kodu hatalı. Uygulamadaki güncel 6 haneli kodu girin.", StatusCodes.Status400BadRequest);
         }
 
         await users.SetTwoFactorEnabledAsync(user, true).ConfigureAwait(false);
         var kodlar = await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10).ConfigureAwait(false) ?? [];
         await signIn.RefreshSignInAsync(user).ConfigureAwait(false);
+        await Denetle(denetim, "oturum.totp_etkinlestir", user, DenetimSonucu.Basarili, null, ct).ConfigureAwait(false);
         return TypedResults.Ok(new TotpEtkinlestirmeSonucu([.. kodlar]));
     }
+
+    /// <summary>Oturum olayını kullanıcının firmasının zincirine yazar (kullanıcı bilinmiyorsa sistem zincirine).</summary>
+    private static Task Denetle(DenetimKaydedici denetim, string islem, Kullanici? user, DenetimSonucu sonuc, object? ayrinti, CancellationToken ct) =>
+        denetim.KaydetAsync(
+            new DenetimOlayi(islem, "kullanici", user?.Id.ToString())
+            {
+                KiraciId = user?.TenantId,
+                KullaniciId = user?.Id,
+                Sonuc = sonuc,
+                Ayrinti = ayrinti,
+            },
+            ct);
 
     private static OturumBilgisi Bilgi(ClaimsPrincipal p, Kullanici? user) =>
         new(
