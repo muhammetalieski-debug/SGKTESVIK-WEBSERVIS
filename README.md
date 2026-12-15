@@ -69,6 +69,7 @@ dotnet ef database update 0 -p src/Doruk.Infrastructure -s src/Doruk.Infrastruct
 
 ## Kurulum
 
+- Tek Windows bilgisayar (hazır paket, PostgreSQL + Windows hizmetleri, DPAPI): [deploy/windows/BENIOKU.txt](deploy/windows/BENIOKU.txt), paket "Windows paketi" iş akışıyla üretilir
 - Docker Compose: [docs/kurulum/docker.md](docs/kurulum/docker.md)
 - Anahtar kasası (Vault / DPAPI): [docs/kurulum/kasa.md](docs/kurulum/kasa.md)
 - Windows Server / IIS: [docs/kurulum/iis.md](docs/kurulum/iis.md)

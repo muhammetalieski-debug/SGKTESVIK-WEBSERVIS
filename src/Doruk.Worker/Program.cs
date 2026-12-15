@@ -9,7 +9,12 @@ Log.Logger = DorukLoglama.BaslangicLogger();
 
 try
 {
-    var builder = Host.CreateApplicationBuilder(args);
+    // Windows hizmeti olarak çalışırken içerik kökü (appsettings) uygulama klasörüdür.
+    var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+    {
+        Args = args,
+        ContentRootPath = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+    });
 
     // Windows Server'da Windows Hizmeti olarak, Docker'da konsol süreci olarak çalışır.
     builder.Services.AddWindowsService(options => options.ServiceName = "Doruk Worker");

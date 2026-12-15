@@ -15,9 +15,15 @@ Log.Logger = DorukLoglama.BaslangicLogger();
 
 try
 {
-    var builder = WebApplication.CreateBuilder(args);
+    // Windows hizmeti olarak çalışırken içerik kökü (wwwroot, appsettings) uygulama klasörüdür.
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        ContentRootPath = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+    });
+    builder.Services.AddWindowsService(options => options.ServiceName = "Doruk Api");
 
-    // IIS altında çalışırken in-process barındırma kullanılır; Docker'da Kestrel.
+    // IIS altında çalışırken in-process barındırma kullanılır; Docker'da Kestrel; tek bilgisayar kurulumunda Windows hizmeti.
     // Tüm log çıktısı maskelenir: şifre, TC kimlik numarası, belirteç vb. (bkz. LogMaskeleyici).
     builder.Services.AddSerilog((services, configuration) =>
         DorukLoglama.Yapilandir(configuration, builder.Configuration, services, "Doruk.Api"));
