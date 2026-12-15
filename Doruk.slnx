@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Doruk.Api/Doruk.Api.csproj" />
+    <Project Path="src/Doruk.Application/Doruk.Application.csproj" />
+    <Project Path="src/Doruk.Domain/Doruk.Domain.csproj" />
+    <Project Path="src/Doruk.Infrastructure/Doruk.Infrastructure.csproj" />
+    <Project Path="src/Doruk.Integration.Sgk/Doruk.Integration.Sgk.csproj" />
+    <Project Path="src/Doruk.RuleEngine/Doruk.RuleEngine.csproj" />
+    <Project Path="src/Doruk.Worker/Doruk.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Doruk.Api.Tests/Doruk.Api.Tests.csproj" />
+    <Project Path="tests/Doruk.ArchitectureTests/Doruk.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

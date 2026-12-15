@@ -1,4 +1,58 @@
-# Teşvik Bulucu – Devlet Destek ve Hibe Eşleştirme
+# DORUK SGK Enterprise
+
+Çok kiracılı SGK teşvik ve vizite platformu: web arayüzü ve dış sistemler için REST API (`/api/v1`).
+
+> Teşvik sonuçları ön değerlendirmedir, mali müşavir onayıyla kesinleştirilmelidir.
+
+Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da bulunur (`app/`, kök `Dockerfile`); ayrıntıları en alttaki bölümdedir. DORUK kodu `src/`, `web/`, `tests/Doruk.*` ve `deploy/` altındadır.
+
+## Durum
+
+Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın profili ve CI. İş özellikleri sonraki paketlerde gelecek.
+
+## Yapı
+
+| Klasör | İçerik |
+| --- | --- |
+| `src/Doruk.Api` | ASP.NET Core REST API, OpenAPI, sağlık uçları |
+| `src/Doruk.Worker` | Arka plan işleri (Docker'da konsol, Windows'ta Windows Hizmeti) |
+| `src/Doruk.Application` | Kullanım senaryoları, yetki kontrolleri |
+| `src/Doruk.Domain` | Alan modeli; hiçbir altyapı paketine bağımlı değildir |
+| `src/Doruk.RuleEngine` | Veriden okunan teşvik kuralları (Faz 4) |
+| `src/Doruk.Integration.Sgk` | SGK istemcileri ve kullanıcı destekli oturum (Faz 1 / P6) |
+| `src/Doruk.Infrastructure` | PostgreSQL, kasa, e-posta, denetim kaydı |
+| `web/` | React + TypeScript (Vite) arayüz |
+| `tests/Doruk.*` | API entegrasyon testleri ve katman bağımlılık testleri |
+| `deploy/docker/` | API ve Worker Dockerfile'ları |
+
+Katman kuralları `tests/Doruk.ArchitectureTests` ile CI'da zorlanır.
+
+## Geliştirme
+
+Gerekenler: .NET SDK 10, Node.js 22, (isteğe bağlı) Docker.
+
+```bash
+dotnet test Doruk.slnx                 # derle + test
+dotnet run --project src/Doruk.Api     # http://localhost:5120/health, /openapi/v1.json
+cd web && npm install && npm run dev   # http://localhost:5173 (API'ye vekil)
+```
+
+Veritabanı bağlantısı tanımlı değilse API veritabanı olmadan açılır ve sağlık kontrolü yalnızca süreci denetler.
+
+## Kurulum
+
+- Docker Compose: [docs/kurulum/docker.md](docs/kurulum/docker.md)
+- Windows Server / IIS: [docs/kurulum/iis.md](docs/kurulum/iis.md)
+
+## Güvenlik kuralları
+
+- Gerçek SGK şifresi, TC kimlik numarası veya personel verisi depoya, testlere ve loglara girmez. Test verisi sahte TC ve isimlerle hazırlanır.
+- Gizli bilgiler `.env`, ortam değişkeni veya anahtar kasasında tutulur; `.env` depoya girmez. CI'da gitleaks taraması çalışır.
+- SGK'ya veri gönderen (YAZMA) hiçbir işlem, ilgili SORGU işlemi canlıda doğrulanmadan ve önizleme + onay akışı olmadan eklenmez.
+
+---
+
+## Teşvik Bulucu – Devlet Destek ve Hibe Eşleştirme
 
 Firmanızın bilgilerini (başvuran tipi, il, sektör, çalışan sayısı, ciro, kuruluş tarihi, ihtiyaçlar)
 alıp KOSGEB, TÜBİTAK, Sanayi ve Teknoloji Bakanlığı, Ticaret Bakanlığı, İŞKUR/SGK, TKDK ve
@@ -9,7 +63,7 @@ kalkınma ajansı desteklerinden uygun olanları **puanlı ve gerekçeli** liste
 
 - REST API ve otomatik belge (Swagger): `http://127.0.0.1:8000/docs`
 
-## Kurulum
+### Kurulum
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -23,7 +77,7 @@ Docker ile:
 docker build -t tesvik-bulucu . && docker run -p 8000:8000 tesvik-bulucu
 ```
 
-## API
+### API
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
@@ -43,7 +97,7 @@ curl -X POST localhost:8000/api/eslestir -H "Content-Type: application/json" -d 
   "ihtiyaclar": ["dijital", "makine"], "kosgeb_kaydi": true }'
 ```
 
-## Nasıl çalışır
+### Nasıl çalışır
 
 `app/matcher.py` kural tabanlıdır:
 1. **Sert kriterler** (başvuran tipi, sektör, il, işletme yaşı, KOBİ olma, çalışan sayısı, ihracat, asgari yatırım)
@@ -51,18 +105,18 @@ curl -X POST localhost:8000/api/eslestir -H "Content-Type: application/json" -d 
 2. Kalan programlar seçilen ihtiyaçlarla örtüşmeye göre **0-100 arası puanlanır**; eksik bilgi veya
    ön koşullar (ör. KOSGEB kaydı) uyarı olarak gösterilir.
 
-## Veriyi güncelleme
+### Veriyi güncelleme
 
 Programlar `app/data/programlar.json` dosyasındadır; yeni program eklemek veya şartları güncellemek için
 yalnızca bu dosyayı düzenleyip uygulamayı yeniden başlatın. KOBİ eşiği `app/referans.py` içindedir.
 
-## Testler
+### Testler
 
 ```bash
 pip install -r requirements-dev.txt && pytest
 ```
 
-## Önemli uyarı
+### Önemli uyarı
 
 Sonuçlar ön değerlendirmedir, resmî uygunluk kararı değildir. Destek tutarları, şartlar ve çağrı
 tarihleri sık değişir; başvurmadan önce programın resmî sayfasını kontrol edin.
