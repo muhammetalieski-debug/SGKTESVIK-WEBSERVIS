@@ -15,6 +15,8 @@ public sealed class KimlikFactory(PostgresFixture pg, bool superTotpZorunlu) : W
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Doruk", pg.AppConnectionString);
         builder.UseSetting("ConnectionStrings:DorukAdmin", pg.AdminConnectionString);
+        builder.UseSetting("Kasa:Saglayici", "Yerel");
+        builder.UseSetting("Kasa:Yerel:Anahtar", pg.KasaAnahtari);
         builder.UseSetting("Kurulum:IlkYonetici:Eposta", SuperEposta);
         builder.UseSetting("Kurulum:IlkYonetici:Parola", SuperGeciciParola);
         builder.UseSetting("Guvenlik:SuperYoneticiTotpZorunlu", superTotpZorunlu ? "true" : "false");

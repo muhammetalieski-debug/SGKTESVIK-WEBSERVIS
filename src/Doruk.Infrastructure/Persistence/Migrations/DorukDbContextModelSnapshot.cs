@@ -22,6 +22,124 @@ namespace Doruk.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Doruk.Domain.Denetim.DenetimKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AyrintiJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("details");
+
+                    b.Property<string>("HedefId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("HedefTur")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("target_type");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("Zaman")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_log");
+
+                    b.HasIndex("TenantId", "Zaman")
+                        .HasDatabaseName("ix_audit_log_tenant_id_occurred_at");
+
+                    b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Doruk.Domain.Isyerleri.IsyeriSgkKimligi", b =>
+                {
+                    b.Property<Guid>("IsyeriId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workplace_id");
+
+                    b.Property<byte[]>("EkKullaniciKodu")
+                        .HasColumnType("bytea")
+                        .HasColumnName("extra_user_code_enc");
+
+                    b.Property<DateTimeOffset>("GuncellemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("GuncelleyenKullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<byte[]>("IsyeriSifresi")
+                        .HasColumnType("bytea")
+                        .HasColumnName("workplace_password_enc");
+
+                    b.Property<byte[]>("KullaniciAdi")
+                        .HasColumnType("bytea")
+                        .HasColumnName("username_enc");
+
+                    b.Property<string>("KullaniciAdiSonHaneler")
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("username_last_digits")
+                        .IsFixedLength();
+
+                    b.Property<byte[]>("SistemSifresi")
+                        .HasColumnType("bytea")
+                        .HasColumnName("system_password_enc");
+
+                    b.Property<string>("SonTestSonucu")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_test_result");
+
+                    b.Property<DateTimeOffset?>("SonTestZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_test_at");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<byte[]>("ViziteSifresi")
+                        .HasColumnType("bytea")
+                        .HasColumnName("vizite_password_enc");
+
+                    b.HasKey("IsyeriId")
+                        .HasName("pk_workplace_sgk_credentials");
+
+                    b.HasIndex("TenantId", "IsyeriId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_workplace_sgk_credentials_tenant_id_workplace_id");
+
+                    b.ToTable("workplace_sgk_credentials", (string)null);
+                });
+
             modelBuilder.Entity("Doruk.Domain.Isyerleri.Workplace", b =>
                 {
                     b.Property<Guid>("Id")
@@ -207,6 +325,52 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_user_workplace_grants_tenant_id_workplace_id");
 
                     b.ToTable("user_workplace_grants", (string)null);
+                });
+
+            modelBuilder.Entity("Doruk.Infrastructure.Kasa.VeriAnahtari", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("KasaTuru")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("vault_type");
+
+                    b.Property<DateTimeOffset>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("SariliAnahtar")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("wrapped_key");
+
+                    b.Property<int>("Surum")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_keys");
+
+                    b.HasIndex("TenantId", "Surum")
+                        .IsUnique()
+                        .HasDatabaseName("ix_data_keys_tenant_id_version");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "Surum"), false);
+
+                    b.ToTable("data_keys", (string)null);
                 });
 
             modelBuilder.Entity("Doruk.Infrastructure.Kimlik.Kullanici", b =>
@@ -504,6 +668,17 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Doruk.Domain.Isyerleri.IsyeriSgkKimligi", b =>
+                {
+                    b.HasOne("Doruk.Domain.Isyerleri.Workplace", null)
+                        .WithOne()
+                        .HasForeignKey("Doruk.Domain.Isyerleri.IsyeriSgkKimligi", "TenantId", "IsyeriId")
+                        .HasPrincipalKey("Doruk.Domain.Isyerleri.Workplace", "TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_workplace_sgk_credentials_workplaces_tenant_id_workplace_id");
+                });
+
             modelBuilder.Entity("Doruk.Domain.Isyerleri.Workplace", b =>
                 {
                     b.HasOne("Doruk.Domain.Kiracilar.Tenant", null)
@@ -548,6 +723,15 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_workplace_grants_workplaces_tenant_id_workplace_id");
+                });
+
+            modelBuilder.Entity("Doruk.Infrastructure.Kasa.VeriAnahtari", b =>
+                {
+                    b.HasOne("Doruk.Domain.Kiracilar.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_data_keys_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Doruk.Infrastructure.Kimlik.Kullanici", b =>

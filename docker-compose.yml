@@ -35,11 +35,21 @@ services:
       ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
       ConnectionStrings__DorukAdmin: Host=postgres;Port=5432;Database=doruk;Username=doruk;Password=${POSTGRES_PASSWORD}
       Veritabani__OtomatikMigration: "true"
+      # Anahtar kasası: Linux/Docker'da HashiCorp Vault (Transit). Bkz. docs/kurulum/docker.md.
+      Kasa__Saglayici: ${KASA_SAGLAYICI:?KASA_SAGLAYICI .env dosyasında tanımlanmalı (Vault)}
+      Kasa__Vault__Adres: ${VAULT_ADRES:-}
+      Kasa__Vault__AnahtarAdi: ${VAULT_ANAHTAR_ADI:-doruk-kek}
+      Kasa__Vault__Token: ${VAULT_TOKEN:-}
+      Kasa__Vault__RoleId: ${VAULT_ROLE_ID:-}
+      Kasa__Vault__SecretId: ${VAULT_SECRET_ID:-}
       # Boş bırakılırsa ilk yönetici oluşturulmaz.
       Kurulum__IlkYonetici__Eposta: ${DORUK_ILK_YONETICI_EPOSTA:-}
       Kurulum__IlkYonetici__Parola: ${DORUK_ILK_YONETICI_PAROLA:-}
       # TLS ters vekilde (IIS / nginx / Caddy) sonlandırılır; konteyner içi HTTP'dir.
       Guvenlik__HttpsYonlendirme: "false"
+    extra_hosts:
+      # Vault aynı sunucuda (konteyner dışında) çalışıyorsa erişim için.
+      - "host.docker.internal:host-gateway"
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

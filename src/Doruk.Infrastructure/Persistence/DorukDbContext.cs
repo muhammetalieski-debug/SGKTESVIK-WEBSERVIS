@@ -1,8 +1,10 @@
 using Doruk.Application.Ortak;
+using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
+using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -30,7 +32,13 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
     public DbSet<IsyeriYetkisi> IsyeriYetkileri => Set<IsyeriYetkisi>();
 
+    public DbSet<IsyeriSgkKimligi> IsyeriSgkKimlikleri => Set<IsyeriSgkKimligi>();
+
+    public DbSet<DenetimKaydi> DenetimKayitlari => Set<DenetimKaydi>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    internal DbSet<VeriAnahtari> VeriAnahtarlari => Set<VeriAnahtari>();
 
     // Sorgu filtrelerinde kullanılan bağlam değerleri; EF her sorguda bu özellikleri yeniden okur.
     private Guid? AktifTenantId => tenant.TenantId;
@@ -47,6 +55,7 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
         builder.Entity<Company>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<IsyeriYetkisi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<IsyeriSgkKimligi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<Workplace>().HasQueryFilter(e =>
             e.TenantId == AktifTenantId
             && (TumIsyerleri || IsyeriYetkileri.Any(y => y.IsyeriId == e.Id && y.KullaniciId == AktifKullaniciId && y.Sorgu)));

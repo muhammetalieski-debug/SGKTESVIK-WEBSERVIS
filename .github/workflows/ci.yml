@@ -46,8 +46,17 @@ jobs:
         run: dotnet format Doruk.slnx --verify-no-changes --no-restore
       - name: Derle (uyarılar hata sayılır, .NET analizörleri açık)
         run: dotnet build Doruk.slnx -c Release --no-restore
+      - name: Vault (dev modu, yalnızca test)
+        run: deploy/ci/vault-dev.sh 127.0.0.1:8200
       - name: Test
-        run: dotnet test Doruk.slnx -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults
+        run: |
+          export DORUK_TEST_VAULT_ADDR="$VAULT_ADDR" DORUK_TEST_VAULT_TOKEN="$VAULT_TOKEN"
+          dotnet test Doruk.slnx -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
+            --logger "console;verbosity=normal" | tee test.log
+          # Vault testleri atlanmamalı.
+          if grep -E "VaultTests.*\[SKIP\]|Skipped Doruk.UnitTests.Kasa.VaultTests" test.log; then
+            echo "::error::Vault testleri atlandı"; exit 1
+          fi
       - name: Bilinen güvenlik açığı olan paket var mı
         run: |
           dotnet list Doruk.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
@@ -55,6 +64,22 @@ jobs:
             echo "::error::Güvenlik açığı olan NuGet paketi bulundu"
             exit 1
           fi
+
+  windows:
+    name: Windows DPAPI kasa testleri
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Kasa birim testleri (DPAPI dahil)
+        shell: pwsh
+        run: |
+          dotnet test tests/Doruk.UnitTests -c Release --filter "FullyQualifiedName~Doruk.UnitTests.Kasa" --logger "console;verbosity=normal" | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Select-String -Path test.log -Pattern "Dpapi_sarar_ve_acar.*SKIP" -Quiet) { Write-Error "DPAPI testi atlandı"; exit 1 }
+          if (-not (Select-String -Path test.log -Pattern "Passed Doruk.UnitTests.Kasa.GizliVeriBicimiTests.Dpapi_sarar_ve_acar" -Quiet)) { Write-Error "DPAPI testi çalışmadı"; exit 1 }
 
   web:
     name: Arayüz derleme ve denetim
@@ -92,9 +117,14 @@ jobs:
     needs: dotnet
     steps:
       - uses: actions/checkout@v7
+      - name: Vault (dev modu, yalnızca test; konteynerlerden erişilebilir)
+        run: deploy/ci/vault-dev.sh 0.0.0.0:8200
       - name: Geçici .env oluştur
         run: |
-          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+          echo "KASA_SAGLAYICI=Vault" > .env
+          echo "VAULT_ADRES=http://host.docker.internal:8200" >> .env
+          echo "VAULT_TOKEN=$VAULT_TOKEN" >> .env
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env
           echo "POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)" >> .env
           echo "API_PORT=8080" >> .env
           echo "DORUK_ILK_YONETICI_EPOSTA=ci-yonetici@doruk.test" >> .env
@@ -122,7 +152,18 @@ jobs:
           grep -qx 'f|f' rol.txt
           docker compose exec -T postgres psql -U doruk -d doruk -Atc \
             "SELECT relname FROM pg_class WHERE relrowsecurity AND relforcerowsecurity ORDER BY relname" | tee rls.txt
-          for t in companies workplaces tenants users user_roles user_claims user_logins user_tokens user_workplace_grants; do grep -qx "$t" rls.txt; done
+          for t in companies workplaces tenants users user_roles user_claims user_logins user_tokens user_workplace_grants \
+                   workplace_sgk_credentials data_keys audit_log; do grep -qx "$t" rls.txt; done
+      - name: Kasa Vault ile çalışıyor mu
+        run: |
+          # Sistem veri anahtarı Vault ile sarılmış olmalı; oturum anahtarları şifreli saklanmalı.
+          docker compose exec -T postgres psql -U doruk -d doruk -Atc \
+            "SELECT vault_type, left(convert_from(wrapped_key, 'UTF8'), 9) FROM data_keys WHERE tenant_id IS NULL" | tee kasa.txt
+          grep -qx 'vault|vault:v1:' kasa.txt
+          docker compose exec -T postgres psql -U doruk -d doruk -Atc \
+            "SELECT count(*) FILTER (WHERE xml LIKE '%kasaSifreli%'), count(*) FILTER (WHERE xml LIKE '%<value>%') FROM data_protection_keys" | tee dp.txt
+          grep -Eqx '[1-9][0-9]*\|0' dp.txt
+          if docker compose logs --no-color | grep -qF "$VAULT_TOKEN"; then echo "Vault belirteci loglarda!"; exit 1; fi
       - name: Loglar
         if: always()
         run: docker compose logs --no-color

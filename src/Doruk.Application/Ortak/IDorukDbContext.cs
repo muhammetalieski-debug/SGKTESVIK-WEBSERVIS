@@ -1,3 +1,4 @@
+using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
@@ -15,6 +16,10 @@ public interface IDorukDbContext
     DbSet<Workplace> Workplaces { get; }
 
     DbSet<IsyeriYetkisi> IsyeriYetkileri { get; }
+
+    DbSet<IsyeriSgkKimligi> IsyeriSgkKimlikleri { get; }
+
+    DbSet<DenetimKaydi> DenetimKayitlari { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

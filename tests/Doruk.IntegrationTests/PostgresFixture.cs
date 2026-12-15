@@ -22,6 +22,9 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public string AppConnectionString { get; private set; } = string.Empty;
 
+    /// <summary>Bu test veritabanı için geçici yerel kasa anahtarı (tüm fabrikalar aynısını kullanmalı).</summary>
+    public string KasaAnahtari { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     public async Task InitializeAsync()
     {
         _sunucuAdmin = Environment.GetEnvironmentVariable(AdminEnv)
