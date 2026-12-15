@@ -8,7 +8,9 @@ Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da 
 
 ## Durum
 
-Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın profili ve CI. İş özellikleri sonraki paketlerde gelecek.
+- Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın profili ve CI.
+- Faz 1 / P2: Kiracı → Şirket → İşyeri yapısı, 26 haneli sicil no ayrıştırma, EF Core migration'ları, uygulama filtresi + PostgreSQL RLS ile kiracı izolasyonu.
+- Kimlik doğrulama Faz 1 / P3'te gelecek; o zamana kadar korumalı uçlar 401 döner.
 
 ## Yapı
 
@@ -22,7 +24,7 @@ Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın
 | `src/Doruk.Integration.Sgk` | SGK istemcileri ve kullanıcı destekli oturum (Faz 1 / P6) |
 | `src/Doruk.Infrastructure` | PostgreSQL, kasa, e-posta, denetim kaydı |
 | `web/` | React + TypeScript (Vite) arayüz |
-| `tests/Doruk.*` | API entegrasyon testleri ve katman bağımlılık testleri |
+| `tests/Doruk.*` | Birim, API, PostgreSQL entegrasyon (kiracı izolasyonu / RLS) ve katman bağımlılık testleri |
 | `deploy/docker/` | API ve Worker Dockerfile'ları |
 
 Katman kuralları `tests/Doruk.ArchitectureTests` ile CI'da zorlanır.
@@ -38,6 +40,22 @@ cd web && npm install && npm run dev   # http://localhost:5173 (API'ye vekil)
 ```
 
 Veritabanı bağlantısı tanımlı değilse API veritabanı olmadan açılır ve sağlık kontrolü yalnızca süreci denetler.
+
+Entegrasyon testleri gerçek PostgreSQL ister; her çalıştırmada geçici bir veritabanı açıp siler:
+
+```bash
+export DORUK_TEST_PG_ADMIN="Host=localhost;Username=postgres;Password=..."   # CREATEDB + CREATEROLE yetkili rol
+dotnet test tests/Doruk.IntegrationTests
+```
+
+Migration işlemleri (`dotnet tool install -g dotnet-ef`):
+
+```bash
+export ConnectionStrings__DorukAdmin="Host=localhost;Database=doruk;Username=doruk;Password=..."
+dotnet ef migrations add <Ad> -p src/Doruk.Infrastructure -s src/Doruk.Infrastructure -o Persistence/Migrations
+dotnet ef database update -p src/Doruk.Infrastructure -s src/Doruk.Infrastructure        # uygula
+dotnet ef database update 0 -p src/Doruk.Infrastructure -s src/Doruk.Infrastructure      # tamamen geri al
+```
 
 ## Kurulum
 

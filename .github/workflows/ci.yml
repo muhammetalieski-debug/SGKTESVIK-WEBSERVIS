@@ -20,6 +20,21 @@ jobs:
   dotnet:
     name: .NET derleme, analiz ve test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-yalnizca-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # Entegrasyon testleri (kiracı izolasyonu, RLS) bu sunucuda geçici veritabanı açar.
+      DORUK_TEST_PG_ADMIN: Host=localhost;Port=5432;Username=postgres;Password=ci-yalnizca-test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -80,6 +95,7 @@ jobs:
       - name: Geçici .env oluştur
         run: |
           echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+          echo "POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)" >> .env
           echo "API_PORT=8080" >> .env
       - name: Derle ve başlat
         run: docker compose up -d --build --wait --wait-timeout 180
@@ -87,6 +103,14 @@ jobs:
         run: |
           curl -fsS http://localhost:8080/health | tee health.json
           grep -q '"durum":"Healthy"' health.json
+      - name: Uygulama rolü RLS'ye tabi mi
+        run: |
+          docker compose exec -T postgres psql -U doruk -d doruk -Atc \
+            "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'doruk_app'" | tee rol.txt
+          grep -qx 'f|f' rol.txt
+          docker compose exec -T postgres psql -U doruk -d doruk -Atc \
+            "SELECT relname FROM pg_class WHERE relrowsecurity AND relforcerowsecurity ORDER BY relname" | tee rls.txt
+          grep -qx companies rls.txt && grep -qx workplaces rls.txt && grep -qx tenants rls.txt
       - name: Loglar
         if: always()
         run: docker compose logs --no-color

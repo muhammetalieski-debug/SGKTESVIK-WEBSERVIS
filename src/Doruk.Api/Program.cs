@@ -1,5 +1,9 @@
 using System.Reflection;
+using System.Text.Json.Serialization;
+using Doruk.Api.Endpoints;
+using Doruk.Api.Guvenlik;
 using Doruk.Api.Hosting;
+using Doruk.Application;
 using Doruk.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -23,7 +27,11 @@ try
         .WriteTo.Console(new RenderedCompactJsonFormatter()));
 
     builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<DorukExceptionHandler>();
+    builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddOpenApi("v1");
+    builder.Services.AddDorukGuvenlik();
+    builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -44,6 +52,11 @@ try
 
     var app = builder.Build();
 
+    if (app.Configuration.GetValue<bool>("Veritabani:OtomatikMigration"))
+    {
+        await Doruk.Infrastructure.DependencyInjection.MigrateDatabaseAsync(app.Configuration).ConfigureAwait(false);
+    }
+
     app.UseForwardedHeaders();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging(options =>
@@ -62,6 +75,9 @@ try
         app.UseHttpsRedirection();
     }
 
+    app.UseAuthentication();
+    app.UseAuthorization();
+
     if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Acik"))
     {
         app.MapOpenApi("/openapi/{documentName}.json");
@@ -78,12 +94,17 @@ try
         ResponseWriter = HealthResponseWriter.WriteAsync,
     });
 
-    var v1 = app.MapGroup("/api/v1").WithTags("Sistem");
+    var v1 = app.MapGroup("/api/v1");
     v1.MapGet("/sistem/surum", (IHostEnvironment env) => TypedResults.Ok(new SurumBilgisi(
             Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0",
             env.EnvironmentName)))
         .WithName("SistemSurum")
+        .WithTags("Sistem")
         .WithSummary("Uygulama sürümünü ve çalışma ortamını döner.");
+
+    v1.MapKiraciEndpoints();
+    v1.MapSirketEndpoints();
+    v1.MapIsyeriEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

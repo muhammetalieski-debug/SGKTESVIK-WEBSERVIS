@@ -10,8 +10,10 @@ services:
       POSTGRES_DB: doruk
       POSTGRES_USER: doruk
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasında tanımlanmalı}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD .env dosyasında tanımlanmalı}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./deploy/docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U doruk -d doruk"]
       interval: 5s
@@ -29,7 +31,10 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk;Password=${POSTGRES_PASSWORD}
+      # Uygulama RLS'ye tabi doruk_app rolüyle bağlanır; tablo sahibi (doruk) yalnızca migration için kullanılır.
+      ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
+      ConnectionStrings__DorukAdmin: Host=postgres;Port=5432;Database=doruk;Username=doruk;Password=${POSTGRES_PASSWORD}
+      Veritabani__OtomatikMigration: "true"
       # TLS ters vekilde (IIS / nginx / Caddy) sonlandırılır; konteyner içi HTTP'dir.
       Guvenlik__HttpsYonlendirme: "false"
     ports:
@@ -47,11 +52,11 @@ services:
       dockerfile: deploy/docker/Worker.Dockerfile
     restart: unless-stopped
     depends_on:
-      postgres:
+      api:
         condition: service_healthy
     environment:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
 
 volumes:
   pgdata:

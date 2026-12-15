@@ -5,11 +5,12 @@ Tek sunucuda API, Worker ve PostgreSQL'i birlikte çalıştırır.
 ## Adımlar
 
 1. Depoyu sunucuya alın.
-2. Ortam dosyasını oluşturun ve güçlü bir veritabanı parolası verin:
+2. Ortam dosyasını oluşturun ve iki ayrı güçlü parola verin (tablo sahibi ve uygulama rolü):
 
    ```bash
    cp .env.example .env
    sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+   sed -i "s/^POSTGRES_APP_PASSWORD=.*/POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)/" .env
    ```
 
 3. Başlatın:
@@ -22,6 +23,11 @@ Tek sunucuda API, Worker ve PostgreSQL'i birlikte çalıştırır.
    Beklenen yanıt: `{"durum":"Healthy",...,"kontroller":{"postgresql":"Healthy"}}`
 
 ## Notlar
+
+- Uygulama `doruk_app` rolüyle bağlanır (süper kullanıcı değil, RLS'ye tabi). Bu rol veritabanı ilk oluşturulurken
+  `deploy/docker/postgres-init/` betiğiyle açılır. Tablo sahibi `doruk` yalnızca API açılışındaki migration için kullanılır.
+- `pgdata` birimi P2'den önce oluşturulduysa betik çalışmaz; bir kez elle çalıştırın:
+  `docker compose exec postgres psql -U doruk -d doruk -c "CREATE ROLE doruk_app LOGIN PASSWORD '<POSTGRES_APP_PASSWORD>' NOSUPERUSER NOBYPASSRLS"`
 
 - PostgreSQL dışarıya port açmaz; yalnızca konteynerler arası ağdan erişilir. Veriler `pgdata` biriminde kalır.
 - API konteyner içinde HTTP (8080) dinler. İnternete açılacaksa önüne TLS sonlandıran bir ters vekil (nginx, Caddy, IIS ARR) konmalı ve vekilin IP'si `Guvenlik__GuvenilenVekiller__0` ortam değişkeniyle bildirilmelidir.
