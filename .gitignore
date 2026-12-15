@@ -12,6 +12,7 @@ TestResults/
 # Node / arayüz
 node_modules/
 web/dist/
+# Arayüz derlemesi yayınlamada API wwwroot klasörüne kopyalanır
 
 # Gizli bilgiler – asla depoya girmez
 .env
@@ -31,3 +32,4 @@ uploads/
 __pycache__/
 .pytest_cache/
 .venv/
+src/Doruk.Api/wwwroot/

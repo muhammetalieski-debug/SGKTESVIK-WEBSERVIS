@@ -1,58 +1,135 @@
-import { useEffect, useState } from 'react'
-import { saglikGetir, surumGetir, type SaglikYaniti, type SurumBilgisi } from './api'
+import { useCallback, useEffect, useState } from 'react'
+import { api, oturumDustu, type Bildirim, type OturumBilgisi, type Sayfa, type SistemSurumu } from './api'
+import { UYARI_METNI } from './bicim'
+import { Yukleniyor } from './ortak'
+import IceAktarma from './sayfalar/IceAktarma'
+import Isyerleri from './sayfalar/Isyerleri'
+import { Giris, KisitliOturum } from './sayfalar/Oturum'
+import Panel from './sayfalar/Panel'
+import Vizite from './sayfalar/Vizite'
+import Yonetim, { Bildirimler } from './sayfalar/Yonetim'
+import { git, useKonum } from './yonlendirme'
 
-const durumMetni: Record<SaglikYaniti['durum'], string> = {
-  Healthy: 'Çalışıyor',
-  Degraded: 'Kısmen çalışıyor',
-  Unhealthy: 'Çalışmıyor',
+const menu = [
+  { k: 'panel', ad: 'Ana sayfa', ikon: '▦' },
+  { k: 'isyerleri', ad: 'İşyerleri', ikon: '▤' },
+  { k: 'vizite', ad: 'Vizite raporları', ikon: '✚' },
+  { k: 'ice-aktarma', ad: 'Excel’den yükle', ikon: '⇪' },
+  { k: 'bildirimler', ad: 'Bildirimler', ikon: '◔' },
+  { k: 'yonetim', ad: 'Kullanıcılar', ikon: '◎', yonetici: true },
+]
+
+const basliklar: Record<string, string> = {
+  panel: 'Ana sayfa',
+  isyerleri: 'İşyerleri',
+  vizite: 'Vizite raporları',
+  'ice-aktarma': 'Excel’den yükle',
+  bildirimler: 'Bildirimler',
+  yonetim: 'Kullanıcılar ve firmalar',
 }
 
 export default function App() {
-  const [saglik, setSaglik] = useState<SaglikYaniti>()
-  const [surum, setSurum] = useState<SurumBilgisi>()
-  const [hata, setHata] = useState<string>()
+  const [oturum, setOturum] = useState<OturumBilgisi | null>()
 
-  useEffect(() => {
-    Promise.all([saglikGetir(), surumGetir()])
-      .then(([s, v]) => {
-        setSaglik(s)
-        setSurum(v)
-      })
-      .catch((e: unknown) => setHata(e instanceof Error ? e.message : String(e)))
+  const oturumuYukle = useCallback(() => {
+    api
+      .get<OturumBilgisi>('/api/v1/auth/ben')
+      .then(setOturum)
+      .catch(() => setOturum(null))
   }, [])
 
+  useEffect(() => {
+    oturumuYukle()
+    const dinle = () => setOturum(null)
+    oturumDustu.addEventListener('dustu', dinle)
+    return () => oturumDustu.removeEventListener('dustu', dinle)
+  }, [oturumuYukle])
+
+  async function cikis() {
+    await api.post('/api/v1/auth/cikis').catch(() => undefined)
+    setOturum(null)
+    git('panel')
+  }
+
+  if (oturum === undefined) return <Yukleniyor />
+  if (oturum === null) return <Giris tamam={setOturum} />
+  if (oturum.kisitlar.length > 0) return <KisitliOturum oturum={oturum} yenile={oturumuYukle} cikis={cikis} />
+  return <Kabuk oturum={oturum} cikis={cikis} />
+}
+
+function Kabuk({ oturum, cikis }: { oturum: OturumBilgisi; cikis: () => void }) {
+  const { sayfa, parametreler } = useKonum()
+  const [okunmamis, setOkunmamis] = useState(0)
+  const [surum, setSurum] = useState<SistemSurumu>()
+  const yonetici = oturum.roller.some((r) => r === 'SuperYonetici' || r === 'KiraciYoneticisi')
+  const kiraciYok = !oturum.kiraciId
+
+  const bildirimSay = useCallback(() => {
+    if (kiraciYok) return
+    api
+      .get<Sayfa<Bildirim>>('/api/v1/bildirimler?okunmamis=true&boyut=1')
+      .then((s) => setOkunmamis(s.toplam))
+      .catch(() => undefined)
+  }, [kiraciYok])
+
+  useEffect(() => {
+    bildirimSay()
+    api.get<SistemSurumu>('/api/v1/sistem/surum').then(setSurum).catch(() => undefined)
+    const z = window.setInterval(bildirimSay, 60_000)
+    return () => window.clearInterval(z)
+  }, [bildirimSay])
+
+  // Süper yönetici firma verisi görmez; yalnızca yönetim ekranı.
+  const etkinSayfa = kiraciYok ? 'yonetim' : sayfa in basliklar ? sayfa : 'panel'
+
   return (
-    <main>
-      <h1>DORUK SGK Enterprise</h1>
-      <p className="alt">Teşvik ve vizite platformu – Faz 1 iskeleti</p>
-
-      <section aria-live="polite">
-        <h2>Sistem durumu</h2>
-        {hata && <p className="hata">API'ye ulaşılamadı: {hata}</p>}
-        {!hata && !saglik && <p>Yükleniyor…</p>}
-        {saglik && (
-          <dl>
-            <dt>Genel durum</dt>
-            <dd data-durum={saglik.durum}>{durumMetni[saglik.durum]}</dd>
-            {Object.entries(saglik.kontroller).map(([ad, d]) => (
-              <div key={ad}>
-                <dt>{ad}</dt>
-                <dd data-durum={d}>{durumMetni[d as SaglikYaniti['durum']] ?? d}</dd>
-              </div>
+    <div className="kabuk">
+      <aside className="yan">
+        <div className="marka">
+          <span className="marka-isaret">D</span>
+          <div>
+            <strong>DORUK</strong>
+            <span>SGK Teşvik ve Vizite</span>
+          </div>
+        </div>
+        <nav>
+          {menu
+            .filter((m) => (kiraciYok ? m.k === 'yonetim' : !m.yonetici || yonetici))
+            .map((m) => (
+              <a key={m.k} href={`#/${m.k}`} className={etkinSayfa === m.k ? 'etkin' : ''} aria-current={etkinSayfa === m.k ? 'page' : undefined}>
+                <span className="ikon" aria-hidden>
+                  {m.ikon}
+                </span>
+                {m.ad}
+                {m.k === 'bildirimler' && okunmamis > 0 && <span className="sayac">{okunmamis}</span>}
+              </a>
             ))}
-            {surum && (
-              <>
-                <dt>Sürüm</dt>
-                <dd>
-                  {surum.surum} ({surum.ortam})
-                </dd>
-              </>
-            )}
-          </dl>
-        )}
-      </section>
-
-      <footer>Teşvik sonuçları ön değerlendirmedir, mali müşavir onayıyla kesinleştirilmelidir.</footer>
-    </main>
+        </nav>
+        <div className="yan-alt">
+          <div className="kalin">{oturum.adSoyad || oturum.eposta}</div>
+          <div className="soluk kucuk">{oturum.eposta}</div>
+          <button className="baglanti" onClick={cikis}>
+            Çıkış yap
+          </button>
+          {surum && (
+            <div className="soluk kucuk">
+              Sürüm {surum.surum.split('+')[0]}
+            </div>
+          )}
+        </div>
+      </aside>
+      <main className="icerik">
+        <header className="ust">
+          <h1>{basliklar[etkinSayfa]}</h1>
+        </header>
+        {etkinSayfa === 'panel' && <Panel />}
+        {etkinSayfa === 'isyerleri' && <Isyerleri parametreler={parametreler} />}
+        {etkinSayfa === 'vizite' && <Vizite parametreler={parametreler} />}
+        {etkinSayfa === 'ice-aktarma' && <IceAktarma />}
+        {etkinSayfa === 'bildirimler' && <Bildirimler degisti={bildirimSay} />}
+        {etkinSayfa === 'yonetim' && <Yonetim oturum={oturum} />}
+        <footer className="alt-bilgi">{UYARI_METNI}</footer>
+      </main>
+    </div>
   )
 }

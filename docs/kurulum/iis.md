@@ -30,9 +30,13 @@ Elle uygulamak veya geri almak için: `dotnet ef database update [<migration>|0]
 ## API'yi yayınlama
 
 ```powershell
+cd web; npm ci; npm run build; cd ..      # web arayüzü (Node.js 22)
 dotnet publish src/Doruk.Api -c Release -p:PublishProfile=IIS
-# çıktı: artifacts/iis/Doruk.Api/  (web.config dahil)
+# çıktı: artifacts/iis/Doruk.Api/  (web.config ve wwwroot içindeki arayüz dahil)
 ```
+
+Arayüz derlenmişse (`web/dist`) yayın sırasında `wwwroot` klasörüne kopyalanır; arayüz ve API aynı adresten sunulur
+(`https://<sunucu>/`). Arayüz derlenmemişse yalnızca API yayınlanır.
 
 1. Çıktıyı sunucuda örn. `C:\inetpub\doruk-api` klasörüne kopyalayın.
 2. IIS'te yeni bir uygulama havuzu oluşturun: .NET CLR sürümü **Yönetilen kod yok**.
