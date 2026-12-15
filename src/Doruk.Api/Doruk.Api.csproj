@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Doruk.Api</RootNamespace>
+    <!-- IIS: in-process barındırma; web.config yayınla birlikte üretilir -->
+    <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Doruk.Application\Doruk.Application.csproj" />
+    <ProjectReference Include="..\Doruk.Infrastructure\Doruk.Infrastructure.csproj" />
+    <ProjectReference Include="..\Doruk.Integration.Sgk\Doruk.Integration.Sgk.csproj" />
+    <ProjectReference Include="..\Doruk.RuleEngine\Doruk.RuleEngine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doruk.Api.Tests" />
+  </ItemGroup>
+</Project>

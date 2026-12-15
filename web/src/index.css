@@ -1,0 +1,56 @@
+:root {
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: #1f2933;
+  background: #f5f7fa;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 720px;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+}
+
+.alt {
+  color: #52606d;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+}
+
+dl > div {
+  display: contents;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
+[data-durum='Healthy'] {
+  color: #1f7a3d;
+}
+
+[data-durum='Degraded'] {
+  color: #9a6700;
+}
+
+[data-durum='Unhealthy'],
+.hata {
+  color: #b42318;
+}
+
+footer {
+  margin-top: 3rem;
+  font-size: 0.875rem;
+  color: #52606d;
+}

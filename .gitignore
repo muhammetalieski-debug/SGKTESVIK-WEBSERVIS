@@ -1,3 +1,33 @@
+# .NET
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Node / arayüz
+node_modules/
+web/dist/
+
+# Gizli bilgiler – asla depoya girmez
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.key
+secrets/
+
+# Gerçek veri – asla depoya girmez (test verisi sahte TC/isimle tests/ altında tutulur)
+*.xlsx
+!tests/**/*.xlsx
+uploads/
+
+# Python (Teşvik Bulucu)
 __pycache__/
 .pytest_cache/
 .venv/

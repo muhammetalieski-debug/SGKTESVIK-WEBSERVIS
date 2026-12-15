@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Doruk.Domain\Doruk.Domain.csproj" />
+  </ItemGroup>
+</Project>
