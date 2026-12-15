@@ -22,7 +22,7 @@
     powershell -ExecutionPolicy Bypass -File .\kur.ps1 -YoneticiEposta ornek@firma.com
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$YoneticiEposta,
+    [string]$YoneticiEposta,
     [string]$Hedef = 'C:\DORUK',
     [int]$Port = 8080,
     # PostgreSQL bu betikten önce kurulmuşsa süper kullanıcı (postgres) parolası.
@@ -46,18 +46,30 @@ function RastgeleParola([int]$uzunluk = 28) {
     'Dk7' + (-join ($bayt | ForEach-Object { $kume[$_ % $kume.Length] }))
 }
 
+# Yalnızca SYSTEM ve Administrators. Klasörde devralma bayrakları (OI)(CI) kullanılır; dosyada kullanılamaz.
 function YalnizYoneticiler($yol) {
-    & icacls $yol /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+    $bayrak = if (Test-Path $yol -PathType Container) { '(OI)(CI)' } else { '' }
+    & icacls $yol /inheritance:r /grant:r "*S-1-5-18:${bayrak}F" "*S-1-5-32-544:${bayrak}F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Dosya izinleri ayarlanamadı: $yol" }
 }
 
 function GizliYaz($yol, $icerik) {
     $klasor = Split-Path $yol
     if (-not (Test-Path $klasor)) { New-Item -ItemType Directory -Path $klasor | Out-Null }
+    if (Test-Path $yol) {
+        # Önceki (hatalı izinli) kurulumdan kalan dosya: sahipliği al, izinleri sıfırla.
+        & takeown /f $yol /a | Out-Null
+        & icacls $yol /reset | Out-Null
+    }
     [IO.File]::WriteAllText($yol, $icerik, (New-Object Text.UTF8Encoding $false))
     YalnizYoneticiler $yol
 }
 
 # ---- 0. Ön kontroller ----
+while ($YoneticiEposta -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
+    if ($YoneticiEposta) { Write-Host "'$YoneticiEposta' geçerli bir e-posta adresi değil (ör. ad@firma.com)." -ForegroundColor Yellow }
+    $YoneticiEposta = Read-Host 'Yönetici e-posta adresi (ör. ad@firma.com)'
+}
 $yonetici = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $yonetici) { throw 'Bu betik yönetici olarak çalıştırılmalıdır (PowerShell''i "Yönetici olarak çalıştır").' }
 foreach ($k in 'api\Doruk.Api.exe', 'worker\Doruk.Worker.exe') {
@@ -76,17 +88,55 @@ if ($ilkKurulum) {
 elseif ($PostgresParolasi) { $ayar.PostgresParolasi = $PostgresParolasi }
 
 # ---- 1. PostgreSQL ----
+function PsqlBul { Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 }
+function PostgresHizmeti { Get-Service 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+
 Adim 'PostgreSQL denetleniyor'
-$psql = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+$psql = PsqlBul
 if (-not $psql) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget bulunamadı. PostgreSQL 17''yi elle kurup betiği -PostgresParolasi ile çalıştırın.' }
     $ayar.PostgresParolasi = RastgeleParola
     GizliYaz $ayarDosyasi ($ayar | ConvertTo-Json)
     Adim 'PostgreSQL 17 kuruluyor (birkaç dakika sürebilir)'
+    # Türkçe Windows'ta varsayılan yerel ayar adı ("Turkish_Türkiye.1254") ASCII dışı karakter içerdiği için
+    # PostgreSQL'in veritabanı oluşturma adımı başarısız olur; ASCII "tr-TR" verilir.
     & winget install -e --id PostgreSQL.PostgreSQL.17 --silent --accept-package-agreements --accept-source-agreements `
-        --override "--mode unattended --unattendedmodeui none --superpassword $($ayar.PostgresParolasi) --serverport 5432"
-    $psql = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+        --override "--mode unattended --unattendedmodeui none --superpassword $($ayar.PostgresParolasi) --serverport 5432 --locale tr-TR --disable-components pgAdmin,stackbuilder"
+    $psql = PsqlBul
     if (-not $psql) { throw 'PostgreSQL kurulamadı. winget çıktısını kontrol edin.' }
+    $yeniPostgres = $true
+}
+
+if (-not (PostgresHizmeti)) {
+    # Programlar kurulu ama veritabanı hizmeti yok (yarım kalmış kurulum): veritabanını bu betik oluşturur.
+    Adim 'PostgreSQL veritabanı oluşturuluyor'
+    $bin = Split-Path $psql.FullName
+    $veri = Join-Path $Hedef 'pgdata'
+    if ((Test-Path $veri) -and (Get-ChildItem $veri -Force | Select-Object -First 1)) {
+        throw "$veri klasörü boş değil ama PostgreSQL hizmeti yok. Klasörü yedekleyip silin ve betiği yeniden çalıştırın."
+    }
+    $ayar.PostgresParolasi = RastgeleParola
+    GizliYaz $ayarDosyasi ($ayar | ConvertTo-Json)
+    # initdb yönetici yetkilerini bırakarak çalışır; parola dosyası kullanıcının kendi geçici klasöründe olmalı
+    # (gizli klasörü yalnızca yöneticiler okuyabilir). Dosya hemen ardından silinir.
+    $pwdosya = Join-Path $env:TEMP ("doruk-pg-" + [guid]::NewGuid().ToString('N') + '.txt')
+    [IO.File]::WriteAllText($pwdosya, $ayar.PostgresParolasi, (New-Object Text.UTF8Encoding $false))
+    $kullanici = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    try {
+        foreach ($yerel in 'tr-TR', 'C') {
+            if (Test-Path $veri) { Remove-Item $veri -Recurse -Force }
+            New-Item -ItemType Directory -Path $veri | Out-Null
+            # Hizmet NETWORK SERVICE hesabıyla çalışır; veri klasöründe tam yetki gerekir.
+            & icacls $veri /grant '*S-1-5-20:(OI)(CI)F' "*${kullanici}:(OI)(CI)F" | Out-Null
+            & (Join-Path $bin 'initdb.exe') -D $veri -U postgres -E UTF8 "--locale=$yerel" --auth=scram-sha-256 "--pwfile=$pwdosya" 2>&1 | Out-Host
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($yerel -eq 'C') { throw 'PostgreSQL veritabanı oluşturulamadı (initdb). Yukarıdaki çıktıyı kontrol edin.' }
+        }
+    }
+    finally { Remove-Item $pwdosya -Force -ErrorAction SilentlyContinue }
+    & (Join-Path $bin 'pg_ctl.exe') register -N 'postgresql-doruk' -D $veri -S auto -U 'NT AUTHORITY\NetworkService' | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL hizmeti kaydedilemedi.' }
+    Start-Service 'postgresql-doruk'
     $yeniPostgres = $true
 }
 elseif (-not $ayar.PostgresParolasi) {
