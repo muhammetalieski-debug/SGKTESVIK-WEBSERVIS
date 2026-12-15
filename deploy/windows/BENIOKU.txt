@@ -1,0 +1,16 @@
+DORUK SGK - Windows kurulumu
+============================
+
+1. Bu klasörü (DORUK) bilgisayarınıza çıkarın, örn. C:\DORUK-paket
+2. Başlat menüsünde "PowerShell"e sağ tıklayın, "Yönetici olarak çalıştır" deyin.
+3. Şunu yazın (e-posta yerine kendi adresinizi yazın):
+
+   powershell -ExecutionPolicy Bypass -File C:\DORUK-paket\DORUK\kur.ps1 -YoneticiEposta ornek@firma.com
+
+4. Kurulum bitince masaüstündeki "DORUK SGK" kısayolunu açın. İlk giriş bilgileri masaüstündeki
+   DORUK-ilk-giris.txt dosyasındadır.
+
+Güncelleme: yeni paketi çıkarıp aynı komutu yeniden çalıştırın. Veriler ve şifreler korunur.
+
+Önemli: SGK şifreleri bu bilgisayarın Windows anahtarıyla (DPAPI) şifrelenir. Windows sıfırdan kurulursa
+şifreleri Excel dosyasından yeniden yüklemeniz gerekir.

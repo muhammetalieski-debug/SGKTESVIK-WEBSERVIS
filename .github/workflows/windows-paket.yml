@@ -1,0 +1,62 @@
+name: Windows paketi
+
+# Tek bilgisayar kurulumu için hazır paket: API (web arayüzü dahil) + Worker, kendi içinde .NET çalışma zamanıyla
+# (bilgisayara .NET kurmak gerekmez) ve deploy/windows/kur.ps1. Elle başlatılır; "surum" verilirse aynı adla
+# GitHub sürümü (release) oluşturulur ve paket ona eklenir.
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Sürüm adı (ör. v0.1.0). Boşsa yalnızca iş çıktısı (artifact) üretilir."
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web arayüzü
+        working-directory: web
+        run: npm ci && npm run build
+      - name: API ve Worker (win-x64, kendi içinde)
+        run: |
+          surum="${{ inputs.surum }}"; surum="${surum#v}"
+          ek=""; [ -n "$surum" ] && ek="-p:Version=$surum"
+          dotnet publish src/Doruk.Api -c Release -r win-x64 --self-contained true -o paket/DORUK/api $ek
+          dotnet publish src/Doruk.Worker -c Release -r win-x64 --self-contained true -o paket/DORUK/worker $ek
+          test -f paket/DORUK/api/wwwroot/index.html
+          cp deploy/windows/kur.ps1 deploy/windows/BENIOKU.txt paket/DORUK/
+          # Paket gizli bilgi veya geliştirme ayarı içermez.
+          rm -f paket/DORUK/*/appsettings.Development.json
+          (cd paket && zip -qr ../DORUK-windows.zip DORUK)
+          sha256sum DORUK-windows.zip | tee DORUK-windows.zip.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DORUK-windows
+          path: |
+            DORUK-windows.zip
+            DORUK-windows.zip.sha256
+      - name: GitHub sürümü
+        if: inputs.surum != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.surum }}" DORUK-windows.zip DORUK-windows.zip.sha256 \
+            --target "${{ github.sha }}" --title "DORUK ${{ inputs.surum }} (Windows)" \
+            --notes "Tek bilgisayar kurulum paketi. Kurulum: BENIOKU.txt"

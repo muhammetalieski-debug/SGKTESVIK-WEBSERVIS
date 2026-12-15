@@ -72,8 +72,17 @@ services:
       DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
       Loglama__SgkCagriSaklamaGun: ${SGK_CAGRI_SAKLAMA_GUN:-90}
+      # Toplu Vizite sorgusu SGK giriş bilgilerini çözer; API ile aynı kasa ayarları gerekir.
+      Kasa__Saglayici: ${KASA_SAGLAYICI:?KASA_SAGLAYICI .env dosyasında tanımlanmalı (Vault)}
+      Kasa__Vault__Adres: ${VAULT_ADRES:-}
+      Kasa__Vault__AnahtarAdi: ${VAULT_ANAHTAR_ADI:-doruk-kek}
+      Kasa__Vault__Token: ${VAULT_TOKEN:-}
+      Kasa__Vault__RoleId: ${VAULT_ROLE_ID:-}
+      Kasa__Vault__SecretId: ${VAULT_SECRET_ID:-}
       Sgk__Vizite__Etkin: ${SGK_VIZITE_ETKIN:-false}
       Vizite__EsZamanliIsyeri: ${VIZITE_ES_ZAMANLI_ISYERI:-3}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   pgdata:

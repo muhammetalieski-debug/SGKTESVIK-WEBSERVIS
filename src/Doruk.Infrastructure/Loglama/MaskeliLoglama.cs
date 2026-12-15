@@ -70,10 +70,20 @@ public static class DorukLoglama
     /// <summary>
     /// Yapılandırmadan okunan ayarlar + DI'daki ek hedefler (<see cref="ILogEventSink"/>) + maskeli konsol çıktısı.
     /// Maskeleme zenginleştiricisi en son eklenir; diğer zenginleştiricilerin eklediği özellikler de maskelenir.
+    /// <c>Loglama:Klasor</c> tanımlıysa (Windows hizmeti kurulumu) aynı maskeli biçimle günlük dosyalara da yazılır,
+    /// 30 gün saklanır.
     /// </summary>
     public static LoggerConfiguration Yapilandir(LoggerConfiguration c, IConfiguration configuration, IServiceProvider services, string uygulama)
     {
         ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(configuration);
+        var klasor = configuration["Loglama:Klasor"];
+        if (!string.IsNullOrWhiteSpace(klasor))
+        {
+            c = c.WriteTo.File(new MaskeliJsonFormatter(), Path.Combine(klasor, uygulama.ToLowerInvariant() + "-.log"),
+                rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30, shared: true);
+        }
+
         return c
             .ReadFrom.Configuration(configuration)
             .ReadFrom.Services(services)
