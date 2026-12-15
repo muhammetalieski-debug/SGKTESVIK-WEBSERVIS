@@ -43,5 +43,34 @@ Sonuçlar: `Basarili`, `HataliKimlik`, `EksikKimlik` (kasada gereken alan yok, S
 Ortam değişkeniyle: `Sgk__Vizite__Etkin=true`, `Sgk__Vizite__Adres=...`. Servisler varsayılan olarak kapalıdır.
 Adres yalnızca resmî kaynaktan doğrulanmış olarak girilir.
 
-> P6a'da gerçek SGK istemcisi yoktur; testler sahte SGK sunucusuyla çalışır. Vizite istemcisi P6b'de, İşveren
-> Sistemi (kullanıcı destekli CAPTCHA) P6c'de eklenir.
+## Vizite (P6b)
+
+Yalnızca `wsLogin` çağrılır; dönen belirteç saklanmaz (Vizite'de oturum kapatma metodu yoktur, belirteç 30 dakikada
+düşer). Kaynaklar: WSDL (`?wsdl`) ve SGK WS_VİZİTE kılavuzu (duyuru 14.09.2022).
+
+| wsLogin alanı | Kasadaki alan | Kılavuz |
+|---|---|---|
+| `kullaniciAdi` | Kullanıcı kodu (kullanıcı adı) | CHAR(11), "Kullanıcı Kodu" |
+| `isyeriKodu` | Ek kod | DECIMAL(4), "İşyeri Kodu"; hata 102 "Kullanıcı Kodu Boş Olamaz" |
+| `isyeriSifresi` | İşyeri şifresi | CHAR(36) |
+
+Sistem şifresi Vizite girişinde kullanılmaz (İşveren Sistemi için). Bu eşleme kullanıcı kararıdır; canlı SGK ile ilk
+başarılı teste kadar **DOĞRULANMADI**. Sonuç kodları: 0 başarılı (belirteç de dönmeli), 105 hatalı kimlik (deneme
+sayacı), diğerleri SGK hatası; açıklamalar `sgk_error_codes` tablosuna kılavuz kaynağıyla girilmiştir.
+
+Adres varsayılanı kılavuzdaki `https://uyg.sgk.gov.tr/Ws_Vizite/services/ViziteGonder`; WSDL'deki `soap:address`
+düz HTTP ve 9093 portunu gösterir. HTTPS uçta SOAP çağrısının çalıştığı **DOĞRULANMADI**. Servis varsayılan olarak
+kapalıdır (`Sgk__Vizite__Etkin=true` ile açılır).
+
+### Canlı deneme (kendi bilgisayarınızdan)
+
+`deploy/araclar/vizite-giris-denemesi.ps1` aynı SOAP zarfını gönderir ve yalnızca HTTP durumu, sonuç kodu,
+açıklama ve belirtecin dönüp dönmediğini yazar. Bilgiler ekranda sorulur, hiçbir yere kaydedilmez:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\araclar\vizite-giris-denemesi.ps1
+```
+
+Hatalı denemeler SGK hesabını kilitleyebilir: arka arkaya ikiden fazla denemeyin.
+
+> İşveren Sistemi (kullanıcı destekli CAPTCHA) P6c'de eklenir.

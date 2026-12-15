@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Doruk.Application.Sgk;
 using Doruk.Integration.Sgk;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -18,6 +17,7 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
 {
     private const string SahteTc = "10000000146";
     private const string HataliSifre = "Sahte-Hatali-Sifre";
+    private const string SahteIsyeriKodu = "4321";
     private readonly SahteSgkSunucusu _sunucu = new();
     private KimlikFactory? _factory;
 
@@ -53,7 +53,9 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
         Assert.Contains("giris", log, StringComparison.Ordinal);
         Assert.Contains("true", log, StringComparison.Ordinal);
         Gizli(log, SahteSgkSunucusu.DogruSifre);
-        Assert.DoesNotContain("sahte-oturum", log, StringComparison.Ordinal);
+        Assert.DoesNotContain(SahteSgkSunucusu.Belirtec, log, StringComparison.Ordinal);
+        Assert.DoesNotContain(SahteIsyeriKodu, log, StringComparison.Ordinal);
+        Assert.Equal(SahteIsyeriKodu, _sunucu.SonIsyeriKodu);
         var denetim = await Satir(conn, $"SELECT action || ' ' || result || ' ' || details::text FROM audit_log WHERE workplace_id = '{w}' AND action = 'sgk.baglanti_testi'");
         Assert.Contains("Basarili", denetim, StringComparison.Ordinal);
         Gizli(denetim, SahteSgkSunucusu.DogruSifre);
@@ -79,8 +81,10 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
 
         var ilk = await Json(await Test(yonetici, w));
         Assert.Equal("HataliKimlik", ilk.GetProperty("sonuc").GetString());
+        Assert.Equal("105", ilk.GetProperty("sgkHataKodu").GetString());
+        Assert.StartsWith("Kullanıcı Adı, Kullanıcı Kodu veya Şifre hatalı", ilk.GetProperty("sgkHataAciklamasi").GetString(), StringComparison.Ordinal);
         Assert.False(ilk.GetProperty("testDurduruldu").GetBoolean());
-        Assert.Equal(once + 1, _sunucu.IstekSayisi); // Hatalı şifre (HTTP 500) yeniden denenmez.
+        Assert.Equal(once + 1, _sunucu.IstekSayisi); // Hatalı şifre (sonuç kodu 105) yeniden denenmez.
 
         await ZamaniGeriAl(w);
         var ikinci = await Json(await Test(yonetici, w));
@@ -116,7 +120,7 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
 
         var eksik = await Json(await Test(yonetici, w));
         Assert.Equal("EksikKimlik", eksik.GetProperty("sonuc").GetString());
-        Assert.Contains("vizite şifresi", eksik.GetProperty("mesaj").GetString(), StringComparison.Ordinal);
+        Assert.Contains("işyeri şifresi", eksik.GetProperty("mesaj").GetString(), StringComparison.Ordinal);
 
         var etkinDegil = await Json(await Test(yonetici, w, "IsverenSistemi"));
         Assert.Equal("EtkinDegil", etkinDegil.GetProperty("sonuc").GetString());
@@ -126,7 +130,7 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
         var kod = await Json(await Test(yonetici, w));
         Assert.Equal("SgkHatasi", kod.GetProperty("sonuc").GetString());
         Assert.Equal("777", kod.GetProperty("sgkHataKodu").GetString());
-        Assert.Equal(JsonValueKind.Null, kod.GetProperty("sgkHataAciklamasi").ValueKind);
+        Assert.Equal(JsonValueKind.Null, kod.GetProperty("sgkHataAciklamasi").ValueKind); // Sözlükte kaynağı olan açıklama yok.
         await using var conn = await Admin();
         Assert.Equal("Vizite/777/", await Satir(conn, "SELECT service || '/' || code || '/' || coalesce(message, '') FROM sgk_error_codes WHERE code = '777'"));
     }
@@ -188,7 +192,6 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
         },
         s =>
         {
-            s.AddScoped<ISgkBaglantiIstemcisi, SahteViziteIstemcisi>();
             s.AddHttpClient(SgkHttp.IstemciAdi(Doruk.Domain.Sgk.SgkServisi.Vizite)).ConfigurePrimaryHttpMessageHandler(sunucu.Isleyici);
         });
 
@@ -196,7 +199,7 @@ public sealed class BaglantiTestiTests(PostgresFixture pg) : IAsyncLifetime, IDi
         c.PostAsJsonAsync(U($"/api/v1/isyerleri/{w}/baglanti-testi"), new { servis });
 
     private static async Task KimlikYaz(HttpClient c, Guid w, string sifre) =>
-        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync(U($"/api/v1/isyerleri/{w}/sgk-kimlik"), new { kullaniciAdi = SahteTc, viziteSifresi = sifre })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync(U($"/api/v1/isyerleri/{w}/sgk-kimlik"), new { kullaniciAdi = SahteTc, ekKullaniciKodu = SahteIsyeriKodu, isyeriSifresi = sifre })).StatusCode);
 
     private static async Task<Guid> Isyeri(HttpClient yonetici)
     {

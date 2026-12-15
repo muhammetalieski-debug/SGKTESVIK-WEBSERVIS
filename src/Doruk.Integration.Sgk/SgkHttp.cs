@@ -45,6 +45,7 @@ public static class SgkHttp
                 .AddResilienceHandler("sgk", b => HattiKur(b, s));
         }
 
+        services.AddScoped<Application.Sgk.ISgkBaglantiIstemcisi, ViziteBaglantiIstemcisi>();
         return services;
     }
 
