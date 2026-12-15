@@ -113,6 +113,76 @@ public sealed class KimlikTests(PostgresFixture pg) : IAsyncLifetime, IDisposabl
     }
 
     [Fact]
+    public async Task Yonetici_parolayi_sifirlayinca_kilit_acilir_ve_ilk_giriste_degisim_istenir()
+    {
+        var (_, yonetici) = await KiraciVeYonetici();
+        var id = await KullaniciOlustur(yonetici, "sifirla@a.test", Roller.Uzman);
+        var c = _factory.Tarayici();
+        for (var i = 0; i < 5; i++)
+        {
+            await Giris(c, "sifirla@a.test", "Yanlis-Parola-000");
+        }
+
+        var zayif = await yonetici.PostAsJsonAsync(U($"/api/v1/kullanicilar/{id}/parola-sifirla"), new { geciciParola = "kisa" });
+        Assert.Equal(HttpStatusCode.BadRequest, zayif.StatusCode);
+
+        var sifirla = await yonetici.PostAsJsonAsync(U($"/api/v1/kullanicilar/{id}/parola-sifirla"), new { geciciParola = "Sifirlanan-Parola-7" });
+        Assert.Equal(HttpStatusCode.NoContent, sifirla.StatusCode);
+        Assert.False((await yonetici.GetFromJsonAsync<JsonElement>(U($"/api/v1/kullanicilar/{id}"))).GetProperty("kilitli").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Giris(_factory.Tarayici(), "sifirla@a.test", Parola)).StatusCode);
+        var giris = await Json(await Giris(_factory.Tarayici(), "sifirla@a.test", "Sifirlanan-Parola-7"));
+        Assert.Equal("Kisitli", giris.GetProperty("durum").GetString());
+        Assert.Contains("parola_degisimi", giris.GetProperty("oturum").GetProperty("kisitlar").EnumerateArray().Select(e => e.GetString()));
+
+        var ben = await yonetici.GetFromJsonAsync<JsonElement>(U("/api/v1/auth/ben"));
+        var kendi = await yonetici.PostAsJsonAsync(U($"/api/v1/kullanicilar/{ben.GetProperty("kullaniciId").GetGuid()}/parola-sifirla"), new { geciciParola = "Kendi-Parolam-123" });
+        Assert.Equal(HttpStatusCode.BadRequest, kendi.StatusCode);
+    }
+
+    [Fact]
+    public async Task Yonetici_e_postayi_duzeltince_kullanici_yeni_adresle_girer()
+    {
+        var (_, yonetici) = await KiraciVeYonetici();
+        var id = await KullaniciOlustur(yonetici, "yanlis-adres@a.test", Roller.Goruntuleyici);
+        await KullaniciOlustur(yonetici, "dolu@a.test", Roller.Goruntuleyici);
+
+        var cakisan = await yonetici.PutAsJsonAsync(U($"/api/v1/kullanicilar/{id}"),
+            new { adSoyad = "Duzeltilen", roller = new[] { Roller.Goruntuleyici }, aktif = true, eposta = "dolu@a.test" });
+        Assert.Equal(HttpStatusCode.BadRequest, cakisan.StatusCode);
+
+        var guncelle = await yonetici.PutAsJsonAsync(U($"/api/v1/kullanicilar/{id}"),
+            new { adSoyad = "Duzeltilen", roller = new[] { Roller.Uzman }, aktif = true, eposta = "dogru-adres@a.test" });
+        Assert.Equal(HttpStatusCode.OK, guncelle.StatusCode);
+        var dto = await Json(guncelle);
+        Assert.Equal("dogru-adres@a.test", dto.GetProperty("eposta").GetString());
+        Assert.Equal([Roller.Uzman], dto.GetProperty("roller").EnumerateArray().Select(e => e.GetString()!).ToArray());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Giris(_factory.Tarayici(), "yanlis-adres@a.test", Parola)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Giris(_factory.Tarayici(), "dogru-adres@a.test", Parola)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Iki_asamali_dogrulama_sifirlaninca_sonraki_giriste_yeniden_kurulur()
+    {
+        var (_, yonetici) = await KiraciVeYonetici(totpZorunlu: true);
+        var id = await KullaniciOlustur(yonetici, "telefon@a.test", Roller.Goruntuleyici);
+        var c = _factory.Tarayici();
+        await Giris(c, "telefon@a.test", Parola);
+        await ParolaDegistir(c, Parola, "Telefon-Kayip-Parola1");
+        var anahtar = (await Json(await c.PostAsync(U("/api/v1/auth/totp/kurulum"), null))).GetProperty("paylasilanAnahtar").GetString()!;
+        await c.PostAsJsonAsync(U("/api/v1/auth/totp/etkinlestir"), new { kod = Totp.Kod(anahtar) });
+        Assert.True((await yonetici.GetFromJsonAsync<JsonElement>(U($"/api/v1/kullanicilar/{id}"))).GetProperty("totpEtkin").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await yonetici.PostAsync(U($"/api/v1/kullanicilar/{id}/iki-asamali-sifirla"), null)).StatusCode);
+
+        Assert.False((await yonetici.GetFromJsonAsync<JsonElement>(U($"/api/v1/kullanicilar/{id}"))).GetProperty("totpEtkin").GetBoolean());
+        var giris = await Json(await Giris(_factory.Tarayici(), "telefon@a.test", "Telefon-Kayip-Parola1"));
+        Assert.Equal("Kisitli", giris.GetProperty("durum").GetString());
+        Assert.Equal(["totp_kurulumu"], giris.GetProperty("oturum").GetProperty("kisitlar").EnumerateArray().Select(e => e.GetString()!).ToArray());
+    }
+
+    [Fact]
     public async Task Pasif_kullanici_giris_yapamaz_ve_acik_oturumu_duser()
     {
         var (_, yonetici) = await KiraciVeYonetici();

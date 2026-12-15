@@ -33,6 +33,20 @@ internal static class KullaniciEndpoints
             return TypedResults.NoContent();
         });
 
+        g.MapPost("/{id:guid}/parola-sifirla", async (Guid id, ParolaSifirla komut, KullaniciYonetimService s, CancellationToken ct) =>
+            {
+                await s.ParolaSifirlaAsync(id, komut, ct).ConfigureAwait(false);
+                return TypedResults.NoContent();
+            })
+            .WithSummary("Yeni geçici parola verir; kilidi açar, açık oturumları düşürür, ilk girişte parola değişimi zorunludur.");
+
+        g.MapPost("/{id:guid}/iki-asamali-sifirla", async (Guid id, KullaniciYonetimService s, CancellationToken ct) =>
+            {
+                await s.IkiAsamaliSifirlaAsync(id, ct).ConfigureAwait(false);
+                return TypedResults.NoContent();
+            })
+            .WithSummary("İki aşamalı doğrulamayı kapatır; zorunluysa kullanıcı bir sonraki girişte yeniden kurar.");
+
         g.MapGet("/{id:guid}/isyeri-yetkileri", (Guid id, KullaniciYonetimService s, CancellationToken ct) =>
                 s.YetkileriGetirAsync(id, ct))
             .RequireAuthorization(Politikalar.KiraciYonetimi);
