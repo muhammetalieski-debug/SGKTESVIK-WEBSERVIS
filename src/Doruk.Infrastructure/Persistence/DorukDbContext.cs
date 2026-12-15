@@ -1,7 +1,11 @@
 using Doruk.Application.Ortak;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
+using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
+using Doruk.Infrastructure.Kimlik;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Doruk.Infrastructure.Persistence;
@@ -9,13 +13,14 @@ namespace Doruk.Infrastructure.Persistence;
 /// <summary>
 /// Uygulama veritabanı bağlamı. Kiracıya ait tüm tablolara iki katmanlı izolasyon uygulanır:
 /// <list type="number">
-/// <item>EF Core genel sorgu filtresi: <c>tenant_id = ITenantContext.TenantId</c>.</item>
-/// <item>PostgreSQL RLS: bağlantı açılırken <c>app.tenant_id</c> atanır (<see cref="TenantConnectionInterceptor"/>),
+/// <item>EF Core genel sorgu filtresi: <c>tenant_id = ITenantContext.TenantId</c>; işyerlerinde ayrıca
+/// kullanıcının işyeri yetkisi.</item>
+/// <item>PostgreSQL RLS: bağlantı açılırken oturum değişkenleri atanır (<see cref="TenantConnectionInterceptor"/>),
 /// filtre unutulsa veya <c>IgnoreQueryFilters</c> kullanılsa bile başka kiracının satırı dönmez.</item>
 /// </list>
 /// </summary>
 public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITenantContext tenant)
-    : DbContext(options), IDorukDbContext
+    : IdentityDbContext<Kullanici, Rol, Guid>(options), IDorukDbContext, IDataProtectionKeyContext
 {
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
@@ -23,24 +28,37 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
     public DbSet<Workplace> Workplaces => Set<Workplace>();
 
-    /// <summary>Sorgu filtresinde kullanılan kiracı; EF her sorguda bu özelliği okur.</summary>
+    public DbSet<IsyeriYetkisi> IsyeriYetkileri => Set<IsyeriYetkisi>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    // Sorgu filtrelerinde kullanılan bağlam değerleri; EF her sorguda bu özellikleri yeniden okur.
     private Guid? AktifTenantId => tenant.TenantId;
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        ArgumentNullException.ThrowIfNull(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(DorukDbContext).Assembly);
+    private Guid? AktifKullaniciId => tenant.KullaniciId;
 
-        modelBuilder.Entity<Company>().HasQueryFilter(e => e.TenantId == AktifTenantId);
-        modelBuilder.Entity<Workplace>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+    private bool TumIsyerleri => tenant.TumIsyerleri;
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(DorukDbContext).Assembly);
+
+        builder.Entity<Company>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<IsyeriYetkisi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<Workplace>().HasQueryFilter(e =>
+            e.TenantId == AktifTenantId
+            && (TumIsyerleri || IsyeriYetkileri.Any(y => y.IsyeriId == e.Id && y.KullaniciId == AktifKullaniciId && y.Sorgu)));
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // Kiracıya ait yeni kayıt yalnızca isteği yapanın kiracısına yazılabilir.
+        // Kiracıya ait kayıt yalnızca isteği yapanın kiracısına yazılabilir.
         foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
         {
-            if (entry.State is EntityState.Added or EntityState.Modified && entry.Entity.TenantId != tenant.TenantId)
+            if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                && entry.Entity.TenantId != tenant.TenantId)
             {
                 throw new ForbiddenException("Başka bir kiracıya ait kayıt yazılamaz.");
             }

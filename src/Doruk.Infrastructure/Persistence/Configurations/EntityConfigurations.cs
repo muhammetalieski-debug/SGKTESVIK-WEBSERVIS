@@ -1,5 +1,9 @@
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
+using Doruk.Domain.Kullanicilar;
+using Doruk.Infrastructure.Kimlik;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,6 +18,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.Property(x => x.Ad).HasMaxLength(Tenant.AdMaxLength).IsRequired();
         b.Property(x => x.Tip).HasConversion<short>();
         b.Property(x => x.Surum).IsRowVersion();
+        b.Property(x => x.TotpZorunlu).HasDefaultValue(false);
     }
 }
 
@@ -50,6 +55,65 @@ internal sealed class WorkplaceConfiguration : IEntityTypeConfiguration<Workplac
             .HasPrincipalKey(x => new { x.TenantId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.TenantId, x.SicilNo }).IsUnique();
+        b.HasAlternateKey(x => new { x.TenantId, x.Id });
         b.HasIndex(x => new { x.TenantId, x.MuhtasarAnahtari });
     }
+}
+
+internal sealed class IsyeriYetkisiConfiguration : IEntityTypeConfiguration<IsyeriYetkisi>
+{
+    public void Configure(EntityTypeBuilder<IsyeriYetkisi> b)
+    {
+        b.ToTable("user_workplace_grants");
+        b.HasKey(x => new { x.KullaniciId, x.IsyeriId });
+        b.Ignore(x => x.Izinler);
+        b.Property(x => x.KullaniciId).HasColumnName("user_id");
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Sorgu).HasColumnName("can_query");
+        b.Property(x => x.Yazma).HasColumnName("can_write");
+        b.Property(x => x.Onay).HasColumnName("can_approve");
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Kullanici>().WithMany()
+            .HasForeignKey(x => x.KullaniciId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.TenantId, x.IsyeriId });
+    }
+}
+
+internal sealed class KullaniciConfiguration : IEntityTypeConfiguration<Kullanici>
+{
+    public void Configure(EntityTypeBuilder<Kullanici> b)
+    {
+        b.ToTable("users");
+        b.Property(x => x.AdSoyad).HasMaxLength(Kullanici.AdSoyadMaxLength).IsRequired();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.TenantId);
+    }
+}
+
+internal sealed class KimlikTablolari :
+    IEntityTypeConfiguration<Rol>,
+    IEntityTypeConfiguration<IdentityUserRole<Guid>>,
+    IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
+    IEntityTypeConfiguration<IdentityUserLogin<Guid>>,
+    IEntityTypeConfiguration<IdentityUserToken<Guid>>,
+    IEntityTypeConfiguration<IdentityRoleClaim<Guid>>,
+    IEntityTypeConfiguration<DataProtectionKey>
+{
+    public void Configure(EntityTypeBuilder<Rol> builder) => builder.ToTable("roles");
+
+    public void Configure(EntityTypeBuilder<IdentityUserRole<Guid>> builder) => builder.ToTable("user_roles");
+
+    public void Configure(EntityTypeBuilder<IdentityUserClaim<Guid>> builder) => builder.ToTable("user_claims");
+
+    public void Configure(EntityTypeBuilder<IdentityUserLogin<Guid>> builder) => builder.ToTable("user_logins");
+
+    public void Configure(EntityTypeBuilder<IdentityUserToken<Guid>> builder) => builder.ToTable("user_tokens");
+
+    public void Configure(EntityTypeBuilder<IdentityRoleClaim<Guid>> builder) => builder.ToTable("role_claims");
+
+    public void Configure(EntityTypeBuilder<DataProtectionKey> builder) => builder.ToTable("data_protection_keys");
 }

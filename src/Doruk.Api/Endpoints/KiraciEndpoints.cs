@@ -8,7 +8,7 @@ internal static class KiraciEndpoints
 {
     public static RouteGroupBuilder MapKiraciEndpoints(this RouteGroupBuilder api)
     {
-        var g = api.MapGroup("/kiracilar").WithTags("Kiracılar").RequireAuthorization();
+        var g = api.MapGroup("/kiracilar").WithTags("Kiracılar").RequireAuthorization(Politikalar.Kullanici);
 
         g.MapGet("/", (KiraciService s, int? sayfa, int? boyut, CancellationToken ct) =>
                 s.ListeleAsync(new SayfaIstegi(sayfa ?? 1, boyut ?? 50), ct))

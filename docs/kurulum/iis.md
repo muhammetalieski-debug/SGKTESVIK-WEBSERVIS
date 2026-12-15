@@ -49,6 +49,10 @@ dotnet publish src/Doruk.Api -c Release -p:PublishProfile=IIS
      "/+[name='doruk-api'].environmentVariables.[name='Veritabani__OtomatikMigration',value='true']" /commit:apphost
    ```
 
+   İlk kurulumda süper yönetici için `Kurulum__IlkYonetici__Eposta` ve `Kurulum__IlkYonetici__Parola`
+   değişkenlerini de aynı yöntemle ekleyin; ilk girişte parola değiştirme ve TOTP kurulumu istenir.
+   Hesap oluştuktan sonra parola değişkenini havuzdan silin.
+
 5. `https://<sunucu>/health` adresinin `Healthy` döndüğünü kontrol edin.
 
 ## Worker'ı Windows Hizmeti olarak kurma

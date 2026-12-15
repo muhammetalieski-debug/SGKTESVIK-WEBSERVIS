@@ -31,6 +31,11 @@ public sealed class Tenant
     public DateTimeOffset OlusturmaZamani { get; private set; }
     public uint Surum { get; private set; }
 
+    /// <summary>Açıksa kiracının tüm kullanıcıları iki aşamalı doğrulama (TOTP) kurmadan işlem yapamaz.</summary>
+    public bool TotpZorunlu { get; private set; }
+
+    public void TotpZorunluAyarla(bool zorunlu) => TotpZorunlu = zorunlu;
+
     public void Guncelle(string ad, TenantType tip, bool aktif)
     {
         Ad = Metin.Zorunlu(ad, nameof(Ad), AdMaxLength);

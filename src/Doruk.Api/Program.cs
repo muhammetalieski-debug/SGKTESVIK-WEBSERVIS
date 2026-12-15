@@ -30,7 +30,7 @@ try
     builder.Services.AddExceptionHandler<DorukExceptionHandler>();
     builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddOpenApi("v1");
-    builder.Services.AddDorukGuvenlik();
+    builder.Services.AddDorukGuvenlik(builder.Configuration, builder.Environment);
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -57,6 +57,8 @@ try
         await Doruk.Infrastructure.DependencyInjection.MigrateDatabaseAsync(app.Configuration).ConfigureAwait(false);
     }
 
+    await Doruk.Infrastructure.Kimlik.IlkYoneticiKurulumu.CalistirAsync(app.Services).ConfigureAwait(false);
+
     app.UseForwardedHeaders();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging(options =>
@@ -75,6 +77,7 @@ try
         app.UseHttpsRedirection();
     }
 
+    app.UseMiddleware<CsrfKorumasiMiddleware>();
     app.UseAuthentication();
     app.UseAuthorization();
 
@@ -102,6 +105,8 @@ try
         .WithTags("Sistem")
         .WithSummary("Uygulama sürümünü ve çalışma ortamını döner.");
 
+    v1.MapAuthEndpoints();
+    v1.MapKullaniciEndpoints();
     v1.MapKiraciEndpoints();
     v1.MapSirketEndpoints();
     v1.MapIsyeriEndpoints();

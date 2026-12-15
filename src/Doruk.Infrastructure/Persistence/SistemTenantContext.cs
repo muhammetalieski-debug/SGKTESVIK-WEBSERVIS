@@ -11,4 +11,10 @@ internal sealed class SistemTenantContext : ITenantContext
     public Guid? TenantId => null;
 
     public bool SuperYonetici => false;
+
+    public Guid? KullaniciId => null;
+
+    public bool TumIsyerleri => false;
+
+    public bool KimlikIslemi => false;
 }

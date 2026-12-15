@@ -35,6 +35,9 @@ services:
       ConnectionStrings__Doruk: Host=postgres;Port=5432;Database=doruk;Username=doruk_app;Password=${POSTGRES_APP_PASSWORD}
       ConnectionStrings__DorukAdmin: Host=postgres;Port=5432;Database=doruk;Username=doruk;Password=${POSTGRES_PASSWORD}
       Veritabani__OtomatikMigration: "true"
+      # Boş bırakılırsa ilk yönetici oluşturulmaz.
+      Kurulum__IlkYonetici__Eposta: ${DORUK_ILK_YONETICI_EPOSTA:-}
+      Kurulum__IlkYonetici__Parola: ${DORUK_ILK_YONETICI_PAROLA:-}
       # TLS ters vekilde (IIS / nginx / Caddy) sonlandırılır; konteyner içi HTTP'dir.
       Guvenlik__HttpsYonlendirme: "false"
     ports:

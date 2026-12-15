@@ -30,7 +30,11 @@ internal sealed class TenantConnectionInterceptor(ITenantContext tenant) : DbCon
     private DbCommand Hazirla(DbConnection connection)
     {
         var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT set_config('app.tenant_id', @tenant, false), set_config('app.super_admin', @super, false)";
+        cmd.CommandText = """
+            SELECT set_config('app.tenant_id', @tenant, false),
+                   set_config('app.super_admin', @super, false),
+                   set_config('app.kimlik_islemi', @kimlik, false)
+            """;
         var p1 = cmd.CreateParameter();
         p1.ParameterName = "tenant";
         p1.Value = tenant.TenantId?.ToString() ?? string.Empty;
@@ -39,6 +43,10 @@ internal sealed class TenantConnectionInterceptor(ITenantContext tenant) : DbCon
         p2.ParameterName = "super";
         p2.Value = tenant.SuperYonetici ? "on" : "off";
         cmd.Parameters.Add(p2);
+        var p3 = cmd.CreateParameter();
+        p3.ParameterName = "kimlik";
+        p3.Value = tenant.KimlikIslemi ? "on" : "off";
+        cmd.Parameters.Add(p3);
         return cmd;
     }
 }
