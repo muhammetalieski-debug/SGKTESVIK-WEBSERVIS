@@ -191,8 +191,10 @@ $sahip = "Host=localhost;Port=5432;Database=doruk;Username=doruk;Password=$($aya
 $loglar = Join-Path $Hedef 'loglar'
 $vizite = -not $ViziteKapali
 
+# İlk yönetici, giriş dosyası başarıyla yazılana kadar her çalıştırmada yeniden denenir (önceki denemeler
+# yarıda kalmış olabilir). Uygulama zaten bir süper yönetici varsa yenisini oluşturmaz.
 $ilkParola = $null
-if ($ilkKurulum) { $ilkParola = RastgeleParola 16 }
+if (-not $ayar.PSObject.Properties['IlkYoneticiTamam'] -or -not $ayar.IlkYoneticiTamam) { $ilkParola = RastgeleParola 16 }
 
 $apiAyar = [ordered]@{
     ConnectionStrings = @{ Doruk = $baglanti; DorukAdmin = $sahip }
@@ -256,10 +258,14 @@ Geçici parola: $ilkParola
 İlk girişte parolanızı değiştirip iki aşamalı doğrulamayı (telefon uygulaması) kuracaksınız.
 Girişten sonra bu dosyayı silin.
 "@ | Set-Content -Path $dosya -Encoding UTF8
+    $ayar | Add-Member -NotePropertyName IlkYoneticiTamam -NotePropertyValue $true -Force
+    GizliYaz $ayarDosyasi ($ayar | ConvertTo-Json)
 }
 
-$kisayol = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'DORUK SGK.url'
-"[InternetShortcut]`r`nURL=http://localhost:$Port/`r`n" | Set-Content -Path $kisayol -Encoding ASCII
+foreach ($m in 'CommonDesktopDirectory', 'Desktop') {
+    $kisayol = Join-Path ([Environment]::GetFolderPath($m)) 'DORUK SGK.url'
+    "[InternetShortcut]`r`nURL=http://localhost:$Port/`r`n" | Set-Content -Path $kisayol -Encoding ASCII
+}
 
 Adim 'Kurulum tamamlandı'
 Write-Host "Program adresi : http://localhost:$Port  (masaüstünde 'DORUK SGK' kısayolu)"
