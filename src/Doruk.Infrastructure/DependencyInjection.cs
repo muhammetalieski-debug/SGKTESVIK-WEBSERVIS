@@ -1,6 +1,9 @@
+using Doruk.Application.Ortak;
 using Doruk.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Doruk.Infrastructure;
@@ -11,22 +14,69 @@ public static class DependencyInjection
     public const string ReadyTag = "ready";
 
     /// <summary>
-    /// Altyapı servislerini kaydeder. <c>ConnectionStrings:Doruk</c> tanımlı değilse veritabanı kaydı yapılmaz
-    /// (yerel geliştirme ve testlerde veritabanı olmadan çalışabilmek için).
+    /// Altyapı servislerini kaydeder.
+    /// <list type="bullet">
+    /// <item><c>ConnectionStrings:Doruk</c>: uygulama rolü (<c>doruk_app</c>, süper kullanıcı OLMAMALI; RLS'ye tabidir).</item>
+    /// <item><c>ConnectionStrings:DorukAdmin</c>: tablo sahibi rol; yalnızca migration için.</item>
+    /// </list>
+    /// <c>ConnectionStrings:Doruk</c> tanımlı değilse veritabanı kaydı yapılmaz (veritabanısız geliştirme ve testler).
     /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddScoped<ITenantContext, SistemTenantContext>();
         var healthChecks = services.AddHealthChecks();
 
         var connectionString = configuration.GetConnectionString("Doruk");
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
+            services.AddScoped<TenantConnectionInterceptor>();
+            services.AddDbContext<DorukDbContext>((sp, options) =>
+            {
+                Yapilandir(options, sp.GetRequiredService<NpgsqlDataSource>());
+                options.AddInterceptors(sp.GetRequiredService<TenantConnectionInterceptor>());
+            });
+            services.AddScoped<IDorukDbContext>(sp => sp.GetRequiredService<DorukDbContext>());
             healthChecks.AddCheck<PostgresHealthCheck>("postgresql", tags: [ReadyTag], timeout: TimeSpan.FromSeconds(5));
+        }
+        else
+        {
+            // Veritabanısız çalışmada veri gerektiren uç çağrılırsa açık bir hata verilir.
+            services.AddScoped<IDorukDbContext>(_ =>
+                throw new InvalidOperationException("Veritabanı yapılandırılmamış: ConnectionStrings:Doruk tanımlayın."));
         }
 
         return services;
     }
+
+    /// <summary>
+    /// Bekleyen migration'ları <c>ConnectionStrings:DorukAdmin</c> (yoksa <c>Doruk</c>) ile uygular.
+    /// </summary>
+    public static async Task MigrateDatabaseAsync(IConfiguration configuration, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var cs = configuration.GetConnectionString("DorukAdmin");
+        if (string.IsNullOrWhiteSpace(cs))
+        {
+            cs = configuration.GetConnectionString("Doruk");
+        }
+
+        if (string.IsNullOrWhiteSpace(cs))
+        {
+            return;
+        }
+
+        var options = new DbContextOptionsBuilder<DorukDbContext>();
+        Yapilandir(options, cs);
+        await using var db = new DorukDbContext(options.Options, new SistemTenantContext());
+        await db.Database.MigrateAsync(ct).ConfigureAwait(false);
+    }
+
+    internal static void Yapilandir(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
+        options.UseNpgsql(dataSource, o => o.MigrationsHistoryTable("__ef_migrations_history")).UseSnakeCaseNamingConvention();
+
+    internal static void Yapilandir(DbContextOptionsBuilder options, string connectionString) =>
+        options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history")).UseSnakeCaseNamingConvention();
 }

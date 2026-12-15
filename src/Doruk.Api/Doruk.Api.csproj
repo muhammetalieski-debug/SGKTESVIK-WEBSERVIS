@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Doruk.Api.Tests" />
+    <InternalsVisibleTo Include="Doruk.IntegrationTests" />
   </ItemGroup>
 </Project>

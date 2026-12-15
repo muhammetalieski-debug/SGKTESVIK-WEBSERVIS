@@ -24,3 +24,8 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA2007.severity = none
+
+# EF Core migration'ları araçla üretilir.
+[src/Doruk.Infrastructure/Persistence/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

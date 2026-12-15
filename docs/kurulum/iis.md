@@ -8,6 +8,25 @@ API IIS altında in-process, Worker Windows Hizmeti olarak çalışır.
 - [ASP.NET Core 10 Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/10.0) (IIS kurulduktan sonra yüklenmeli)
 - PostgreSQL 17 (aynı sunucuda veya ağda)
 
+## Veritabanı ve roller
+
+Uygulama iki ayrı rol kullanır. Bu ayrım kiracı izolasyonu için zorunludur: PostgreSQL süper kullanıcıları ve
+tablo sahipleri satır düzeyi güvenliği (RLS) atlayabilir.
+
+| Rol | Kullanım | Yetki |
+| --- | --- | --- |
+| `doruk` (tablo sahibi) | Yalnızca migration (`ConnectionStrings__DorukAdmin`) | Veritabanının sahibi, süper kullanıcı olması gerekmez |
+| `doruk_app` | Uygulama ve Worker (`ConnectionStrings__Doruk`) | Süper kullanıcı değil, `NOBYPASSRLS`; tablo yetkileri migration ile verilir |
+
+```sql
+CREATE ROLE doruk LOGIN PASSWORD '...';
+CREATE ROLE doruk_app LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+CREATE DATABASE doruk OWNER doruk;
+```
+
+API ilk açılışta `Veritabani__OtomatikMigration=true` ise migration'ları `DorukAdmin` bağlantısıyla uygular.
+Elle uygulamak veya geri almak için: `dotnet ef database update [<migration>|0]` (bkz. README).
+
 ## API'yi yayınlama
 
 ```powershell
@@ -18,11 +37,16 @@ dotnet publish src/Doruk.Api -c Release -p:PublishProfile=IIS
 1. Çıktıyı sunucuda örn. `C:\inetpub\doruk-api` klasörüne kopyalayın.
 2. IIS'te yeni bir uygulama havuzu oluşturun: .NET CLR sürümü **Yönetilen kod yok**.
 3. Siteyi bu havuza ve klasöre bağlayın, HTTPS bağlamasını sertifikayla ekleyin.
-4. Bağlantı dizesini **ortam değişkeni** olarak verin (dosyaya yazmayın). Uygulama havuzu kimliği için:
+4. Bağlantı dizelerini **ortam değişkeni** olarak verin (dosyaya yazmayın). Uygulama havuzu için:
 
    ```powershell
-   & "$env:windir\system32\inetsrv\appcmd.exe" set config -section:system.applicationHost/applicationPools `
-     "/[name='doruk-api'].environmentVariables.[name='ConnectionStrings__Doruk',value='Host=...;Database=doruk;Username=doruk;Password=...']" /commit:apphost
+   $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
+   & $appcmd set config -section:system.applicationHost/applicationPools `
+     "/+[name='doruk-api'].environmentVariables.[name='ConnectionStrings__Doruk',value='Host=...;Database=doruk;Username=doruk_app;Password=...']" /commit:apphost
+   & $appcmd set config -section:system.applicationHost/applicationPools `
+     "/+[name='doruk-api'].environmentVariables.[name='ConnectionStrings__DorukAdmin',value='Host=...;Database=doruk;Username=doruk;Password=...']" /commit:apphost
+   & $appcmd set config -section:system.applicationHost/applicationPools `
+     "/+[name='doruk-api'].environmentVariables.[name='Veritabani__OtomatikMigration',value='true']" /commit:apphost
    ```
 
 5. `https://<sunucu>/health` adresinin `Healthy` döndüğünü kontrol edin.
@@ -32,7 +56,7 @@ dotnet publish src/Doruk.Api -c Release -p:PublishProfile=IIS
 ```powershell
 dotnet publish src/Doruk.Worker -c Release -r win-x64 --self-contained false -o C:\doruk\worker
 sc.exe create "DorukWorker" binPath= "C:\doruk\worker\Doruk.Worker.exe" start= delayed-auto
-setx /M ConnectionStrings__Doruk "Host=...;Database=doruk;Username=doruk;Password=..."
+setx /M ConnectionStrings__Doruk "Host=...;Database=doruk;Username=doruk_app;Password=..."
 sc.exe start DorukWorker
 ```
 
