@@ -1,3 +1,4 @@
+using Doruk.Application.Kasa;
 using Doruk.Application.Ortak;
 using Doruk.Domain.Ortak;
 using Microsoft.AspNetCore.Diagnostics;
@@ -24,6 +25,7 @@ internal sealed partial class DorukExceptionHandler(IProblemDetailsService probl
                 "Kayıt siz görüntüledikten sonra değiştirilmiş. Sayfayı yenileyip tekrar deneyin."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 (StatusCodes.Status409Conflict, "Çakışma", "Aynı bilgilerle kayıtlı bir kayıt zaten var."),
+            GizliVeriException e => (StatusCodes.Status503ServiceUnavailable, "Anahtar kasası hatası", e.Message),
             BadHttpRequestException e => (e.StatusCode, "Geçersiz istek", "İstek gövdesi okunamadı."),
             _ => (0, string.Empty, string.Empty),
         };

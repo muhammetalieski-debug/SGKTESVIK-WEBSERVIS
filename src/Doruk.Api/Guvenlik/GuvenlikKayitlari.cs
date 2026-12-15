@@ -1,4 +1,5 @@
 using Doruk.Application.Ortak;
+using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
 using Doruk.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -51,8 +52,9 @@ internal static class GuvenlikKayitlari
         if (!string.IsNullOrWhiteSpace(configuration.GetConnectionString("Doruk")))
         {
             // Oturum çerezlerini şifreleyen anahtarlar veritabanında saklanır (yeniden başlatma ve çok örnekli kurulum).
-            // DOĞRULANMADI → P4: anahtarlar kasadaki ana anahtarla sarılacak.
+            // Anahtarlar veritabanına yazılmadan önce kasadaki sistem veri anahtarıyla şifrelenir.
             services.AddDataProtection().SetApplicationName("Doruk").PersistKeysToDbContext<DorukDbContext>();
+            services.AddDorukKasaXmlSifreleme();
         }
 
         services.AddAuthorizationBuilder()

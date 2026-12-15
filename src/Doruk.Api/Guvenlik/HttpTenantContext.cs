@@ -10,13 +10,13 @@ internal sealed class HttpTenantContext(IHttpContextAccessor accessor, OzelKapsa
     private ClaimsPrincipal? Kullanici =>
         accessor.HttpContext?.User is { Identity.IsAuthenticated: true } u ? u : null;
 
-    public Guid? TenantId => Guid.TryParse(Kullanici?.FindFirstValue(DorukClaims.TenantId), out var id) ? id : null;
+    public Guid? TenantId => ozel.KiraciAdina ?? (Guid.TryParse(Kullanici?.FindFirstValue(DorukClaims.TenantId), out var id) ? id : null);
 
     public bool SuperYonetici => ozel.Kurulum || (Kullanici?.IsInRole(Roller.SuperYonetici) ?? false);
 
     public Guid? KullaniciId => Guid.TryParse(Kullanici?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
-    public bool TumIsyerleri => Kullanici is { } u && (u.IsInRole(Roller.KiraciYoneticisi) || u.IsInRole(Roller.SuperYonetici));
+    public bool TumIsyerleri => ozel.KiraciAdina is not null || Kullanici is { } u && (u.IsInRole(Roller.KiraciYoneticisi) || u.IsInRole(Roller.SuperYonetici));
 
     public bool KimlikIslemi => ozel.KimlikIslemi;
 }

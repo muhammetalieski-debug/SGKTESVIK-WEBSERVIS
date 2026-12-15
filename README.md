@@ -10,6 +10,7 @@ Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da 
 
 - Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın profili ve CI.
 - Faz 1 / P2: Kiracı → Şirket → İşyeri yapısı, 26 haneli sicil no ayrıştırma, EF Core migration'ları, uygulama filtresi + PostgreSQL RLS ile kiracı izolasyonu.
+- Faz 1 / P4: SGK şifre kasası. İşyeri SGK kullanıcı adı ve şifreleri, TOTP anahtarları ve oturum anahtarları zarf şifrelemeyle (AES-256-GCM, firma veri anahtarı, Windows DPAPI veya HashiCorp Vault) saklanır; şifreler API'den hiç dönmez; değişiklikler değiştirilemez denetim kaydına (`audit_log`) yazılır. Bkz. [docs/kurulum/kasa.md](docs/kurulum/kasa.md).
 - Faz 1 / P3: Kullanıcı girişi (çerez oturumu, CSRF başlığı, TOTP iki aşamalı doğrulama, parola politikası, hesap kilitleme), roller (SuperYonetici, KiraciYoneticisi, Uzman, Onaylayici, Goruntuleyici), işyeri bazlı SORGU/YAZMA/ONAY yetkileri ve kullanıcı yönetimi API'si. Kullanıcı tabloları da RLS ile kiracıya bağlıdır.
 
 ## Yapı
@@ -40,6 +41,9 @@ cd web && npm install && npm run dev   # http://localhost:5173 (API'ye vekil)
 ```
 
 Veritabanı bağlantısı tanımlı değilse API veritabanı olmadan açılır ve sağlık kontrolü yalnızca süreci denetler.
+Veritabanıyla çalışırken anahtar kasası da gerekir; geliştirmede `Kasa__Saglayici=Yerel` (bkz. [docs/kurulum/kasa.md](docs/kurulum/kasa.md)).
+
+Kasa testleri: Vault testleri `DORUK_TEST_VAULT_ADDR` ve `DORUK_TEST_VAULT_TOKEN` tanımlıyken, DPAPI testi yalnızca Windows'ta çalışır (CI'da ikisi de koşar).
 
 Entegrasyon testleri gerçek PostgreSQL ister; her çalıştırmada geçici bir veritabanı açıp siler:
 
@@ -60,6 +64,7 @@ dotnet ef database update 0 -p src/Doruk.Infrastructure -s src/Doruk.Infrastruct
 ## Kurulum
 
 - Docker Compose: [docs/kurulum/docker.md](docs/kurulum/docker.md)
+- Anahtar kasası (Vault / DPAPI): [docs/kurulum/kasa.md](docs/kurulum/kasa.md)
 - Windows Server / IIS: [docs/kurulum/iis.md](docs/kurulum/iis.md)
 
 ## Güvenlik kuralları

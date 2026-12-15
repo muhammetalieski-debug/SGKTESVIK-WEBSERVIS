@@ -13,12 +13,15 @@ Tek sunucuda API, Worker ve PostgreSQL'i birlikte çalıştırır.
    sed -i "s/^POSTGRES_APP_PASSWORD=.*/POSTGRES_APP_PASSWORD=$(openssl rand -hex 24)/" .env
    ```
 
-3. İlk süper yöneticiyi `.env` içinde verin (`DORUK_ILK_YONETICI_EPOSTA`, `DORUK_ILK_YONETICI_PAROLA`).
+3. Anahtar kasasını tanımlayın: `.env` içinde `KASA_SAGLAYICI=Vault`, `VAULT_ADRES` ve AppRole bilgileri
+   (`VAULT_ROLE_ID`, `VAULT_SECRET_ID`). Vault'un hazırlanması: [kasa.md](kasa.md). Kasa tanımlı değilse API başlamaz.
+
+4. İlk süper yöneticiyi `.env` içinde verin (`DORUK_ILK_YONETICI_EPOSTA`, `DORUK_ILK_YONETICI_PAROLA`).
    Parola en az 12 karakter olmalı; büyük/küçük harf ve rakam içermelidir. Bu hesap yalnızca hiç süper yönetici
    yokken oluşturulur. İlk girişte parolanın değiştirilmesi ve TOTP (Google/Microsoft Authenticator) kurulumu istenir.
    Kurulumdan sonra parolayı `.env` dosyasından silin.
 
-4. Başlatın:
+5. Başlatın:
 
    ```bash
    docker compose up -d --build --wait

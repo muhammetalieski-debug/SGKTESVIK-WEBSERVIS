@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Doruk.Domain\Doruk.Domain.csproj" />
     <ProjectReference Include="..\..\src\Doruk.Application\Doruk.Application.csproj" />
+    <ProjectReference Include="..\..\src\Doruk.Infrastructure\Doruk.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

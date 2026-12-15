@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Doruk.Infrastructure.Kimlik;
+using static Doruk.IntegrationTests.KimlikYardim;
 
 namespace Doruk.IntegrationTests;
 
@@ -12,21 +13,9 @@ namespace Doruk.IntegrationTests;
 [Collection(PostgresTestGrubu.Ad)]
 public sealed class KimlikTests(PostgresFixture pg) : IAsyncLifetime, IDisposable
 {
-    private const string SuperParola = "Kalici-Super-Parola-1";
-    private const string Parola = "Kullanici-Parola-2026";
     private readonly KimlikFactory _factory = new(pg, superTotpZorunlu: false);
 
-    public async Task InitializeAsync()
-    {
-        // İlk süper yönetici geçici parolayla oluşur; koleksiyondaki ilk test sınıfı kalıcı parolaya çevirir.
-        var c = _factory.Tarayici();
-        var ilk = await Giris(c, KimlikFactory.SuperEposta, KimlikFactory.SuperGeciciParola);
-        if (ilk.StatusCode == HttpStatusCode.OK)
-        {
-            Assert.Equal(HttpStatusCode.NoContent, (await c.PostAsJsonAsync(U("/api/v1/auth/parola-degistir"),
-                new { mevcutParola = KimlikFactory.SuperGeciciParola, yeniParola = SuperParola })).StatusCode);
-        }
-    }
+    public Task InitializeAsync() => KimlikYardim.HazirlaAsync(_factory);
 
     public Task DisposeAsync() => Task.CompletedTask;
 
@@ -209,54 +198,6 @@ public sealed class KimlikTests(PostgresFixture pg) : IAsyncLifetime, IDisposabl
         Assert.DoesNotContain(bKullanici, liste.GetProperty("kayitlar").EnumerateArray().Select(e => e.GetProperty("id").GetGuid()));
     }
 
-    // --- yardımcılar ---
-
-    private async Task<(Guid TenantId, HttpClient Yonetici)> KiraciVeYonetici(bool totpZorunlu = false)
-    {
-        var super = _factory.Tarayici();
-        Assert.Equal(HttpStatusCode.OK, (await Giris(super, KimlikFactory.SuperEposta, SuperParola)).StatusCode);
-        var tenantId = await Olustur(super, "/api/v1/kiracilar", new { ad = $"Kiracı {Guid.NewGuid():N}"[..20], tip = "MaliMusavirBurosu", totpZorunlu });
-        var eposta = $"yonetici-{Guid.NewGuid():N}@kiraci.test";
-        await Olustur(super, "/api/v1/kullanicilar",
-            new { eposta, adSoyad = "Kiracı Yöneticisi", roller = new[] { Roller.KiraciYoneticisi }, geciciParola = Parola, kiraciId = tenantId });
-
-        var yonetici = _factory.Tarayici();
-        await Giris(yonetici, eposta, Parola);
-        await ParolaDegistir(yonetici, Parola, "Yonetici-Kalici-Parola1");
-        if (totpZorunlu)
-        {
-            var anahtar = (await Json(await yonetici.PostAsync(U("/api/v1/auth/totp/kurulum"), null))).GetProperty("paylasilanAnahtar").GetString()!;
-            await yonetici.PostAsJsonAsync(U("/api/v1/auth/totp/etkinlestir"), new { kod = Totp.Kod(anahtar) });
-        }
-
-        return (tenantId, yonetici);
-    }
-
-    private static Task<Guid> KullaniciOlustur(HttpClient yonetici, string eposta, string rol) =>
-        Olustur(yonetici, "/api/v1/kullanicilar", new { eposta, adSoyad = "Test Kullanıcı", roller = new[] { rol }, geciciParola = Parola });
-
-    private static Task<HttpResponseMessage> Giris(HttpClient c, string eposta, string parola) =>
-        c.PostAsJsonAsync(U("/api/v1/auth/giris"), new { eposta, parola });
-
-    private static async Task ParolaDegistir(HttpClient c, string eski, string yeni)
-    {
-        var yanit = await c.PostAsJsonAsync(U("/api/v1/auth/parola-degistir"), new { mevcutParola = eski, yeniParola = yeni });
-        Assert.True(yanit.StatusCode == HttpStatusCode.NoContent, await yanit.Content.ReadAsStringAsync());
-    }
-
-    private static async Task<Guid> Olustur(HttpClient c, string yol, object govde)
-    {
-        var yanit = await c.PostAsJsonAsync(U(yol), govde);
-        Assert.True(yanit.StatusCode == HttpStatusCode.Created, $"{yol}: {(int)yanit.StatusCode} {await yanit.Content.ReadAsStringAsync()}");
-        return (await yanit.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-    }
-
-    private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
-
-    private static string VergiNo() => Random.Shared.NextInt64(1_000_000_000, 9_999_999_999).ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    private static string Sicil() =>
-        "2123401" + "02" + Random.Shared.Next(1_000_000, 9_999_999).ToString(System.Globalization.CultureInfo.InvariantCulture) + "0060123000";
-
-    private static Uri U(string yol) => new(yol, UriKind.Relative);
+    private Task<(Guid TenantId, HttpClient Yonetici)> KiraciVeYonetici(bool totpZorunlu = false) =>
+        KimlikYardim.KiraciVeYonetici(_factory, totpZorunlu);
 }

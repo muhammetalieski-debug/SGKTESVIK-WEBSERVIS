@@ -1,4 +1,5 @@
 using Doruk.Application.Ortak;
+using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +28,7 @@ public static class DependencyInjection
 
         services.TryAddScoped<ITenantContext, SistemTenantContext>();
         services.AddScoped<Kimlik.OzelKapsam>();
+        services.AddDorukKasa(configuration);
         var healthChecks = services.AddHealthChecks();
 
         var connectionString = configuration.GetConnectionString("Doruk");

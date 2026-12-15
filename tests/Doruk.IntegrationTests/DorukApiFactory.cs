@@ -13,6 +13,8 @@ public sealed class DorukApiFactory(PostgresFixture pg) : WebApplicationFactory<
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Doruk", pg.AppConnectionString);
         builder.UseSetting("ConnectionStrings:DorukAdmin", pg.AdminConnectionString);
+        builder.UseSetting("Kasa:Saglayici", "Yerel");
+        builder.UseSetting("Kasa:Yerel:Anahtar", pg.KasaAnahtari);
         builder.ConfigureTestServices(services =>
         {
             services.AddAuthentication(TestAuthHandler.Sema)

@@ -57,6 +57,8 @@ try
         await Doruk.Infrastructure.DependencyInjection.MigrateDatabaseAsync(app.Configuration).ConfigureAwait(false);
     }
 
+    Doruk.Infrastructure.Kasa.KasaBaslatici.Dogrula(app.Services);
+    await Doruk.Infrastructure.Kasa.KasaBaslatici.CalistirAsync(app.Services).ConfigureAwait(false);
     await Doruk.Infrastructure.Kimlik.IlkYoneticiKurulumu.CalistirAsync(app.Services).ConfigureAwait(false);
 
     app.UseForwardedHeaders();
@@ -110,6 +112,8 @@ try
     v1.MapKiraciEndpoints();
     v1.MapSirketEndpoints();
     v1.MapIsyeriEndpoints();
+    v1.MapSgkKimlikEndpoints();
+    v1.MapKasaEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

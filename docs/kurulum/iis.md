@@ -64,4 +64,8 @@ setx /M ConnectionStrings__Doruk "Host=...;Database=doruk;Username=doruk_app;Pas
 sc.exe start DorukWorker
 ```
 
-Not: Anahtar kasası (DPAPI) yapılandırması Faz 1 / P4 ile bu belgeye eklenecek.
+## Anahtar kasası (DPAPI)
+
+API uygulama havuzuna `Kasa__Saglayici=Dpapi` ortam değişkenini ekleyin (yukarıdaki `appcmd` yöntemiyle).
+DPAPI anahtarı sunucuya bağlıdır; sunucunun sistem durumu yedeğini düzenli alın. Ayrıntılar ve uyarılar:
+[kasa.md](kasa.md).
