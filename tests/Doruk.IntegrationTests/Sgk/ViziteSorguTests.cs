@@ -102,6 +102,13 @@ public sealed class ViziteSorguTests(PostgresFixture pg) : IAsyncLifetime, IDisp
         await F.Services.GetRequiredService<ViziteSorguKuyrugu>().TurAsync(default);
         Assert.Equal(2, (await yonetici.GetFromJsonAsync<JsonElement>(U("/api/v1/vizite/raporlar"))).GetProperty("toplam").GetInt32());
 
+        // Vizite'de artık görünmeyen (kapanmış) raporların yerel kopyası silinir.
+        var raporlu = son.GetProperty("isyerleri").EnumerateArray().Single(x => x.GetProperty("isyeriUnvan").GetString() == "Raporlu").GetProperty("isyeriId").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await yonetici.PutAsJsonAsync(U($"/api/v1/isyerleri/{raporlu}/sgk-kimlik"), new { isyeriSifresi = SahteSgkSunucusu.BosRaporSifresi })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await yonetici.PostAsJsonAsync(U("/api/v1/vizite/sorgular"), new { })).StatusCode);
+        await F.Services.GetRequiredService<ViziteSorguKuyrugu>().TurAsync(default);
+        Assert.Equal(0, (await yonetici.GetFromJsonAsync<JsonElement>(U("/api/v1/vizite/raporlar"))).GetProperty("toplam").GetInt32());
+
         // Başka kiracı göremez.
         var (_, baska) = await KiraciVeYonetici(F);
         Assert.Equal(0, (await baska.GetFromJsonAsync<JsonElement>(U("/api/v1/vizite/raporlar"))).GetProperty("toplam").GetInt32());

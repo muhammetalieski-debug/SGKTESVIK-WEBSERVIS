@@ -127,6 +127,23 @@ public sealed class ViziteSorguYurutucu(
             okuma.Raporlar.Count, CancellationToken.None).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// İşlenirken beklenmeyen hata alan işyerini hatalı olarak kapatır; sorgu sonsuza dek yeniden denenmez.
+    /// Hata ayrıntısı kişisel veri içerebileceğinden kayda yazılmaz (uygulama logunda yalnızca türü vardır).
+    /// </summary>
+    public async Task UygulamaHatasiYazAsync(Guid sorguId, Guid isyeriId, CancellationToken ct)
+    {
+        var sonuc = await db.ViziteSorguSonuclari.FirstAsync(s => s.SorguId == sorguId && s.IsyeriId == isyeriId, ct).ConfigureAwait(false);
+        if (sonuc.Tamamlandi)
+        {
+            return;
+        }
+
+        var sorgu = await db.ViziteSorgulari.AsNoTracking().FirstAsync(s => s.Id == sorguId, ct).ConfigureAwait(false);
+        await BitirAsync(sorgu, sonuc, BaglantiSonucu.ErisimHatasi, null,
+            "Beklenmeyen uygulama hatası; işyeri işlenemedi. Sorguyu yeniden başlatabilirsiniz.", 0, ct).ConfigureAwait(false);
+    }
+
     private async Task RaporlariYazAsync(Guid tenantId, Guid isyeriId, IReadOnlyList<ViziteRaporBilgisi> raporlar, DateTimeOffset zaman)
     {
         var idler = raporlar.Select(r => r.MedulaRaporId).ToList();
@@ -143,6 +160,15 @@ public sealed class ViziteSorguYurutucu(
             var tc = b.TcKimlikNo is { Length: > 0 } t ? await koruyucu.SifreleAsync(tenantId, Baglam(isyeriId, b.MedulaRaporId, "tc"), t, CancellationToken.None).ConfigureAwait(false) : null;
             var ad = b.AdSoyad is { Length: > 0 } a ? await koruyucu.SifreleAsync(tenantId, Baglam(isyeriId, b.MedulaRaporId, "ad"), a, CancellationToken.None).ConfigureAwait(false) : null;
             r.Guncelle(b, tc, b.TcKimlikNo is { Length: >= 2 } t2 ? t2[^2..] : null, ad, zaman);
+        }
+
+        // Vizite yalnızca açık raporları döndürür: listede artık olmayan rapor kapanmıştır (onaylanmış veya süresi geçmiş).
+        // Kişisel sağlık verisi gereğinden uzun tutulmaz; yerel kopyası silinir. SGK 100 kayıt sınırına ulaşıldıysa liste
+        // eksik olabileceğinden hiçbir şey silinmez.
+        if (raporlar.Count < ViziteSorguSonucu.AzamiRapor)
+        {
+            await db.ViziteRaporlari.Where(r => r.IsyeriId == isyeriId && !idler.Contains(r.MedulaRaporId))
+                .ExecuteDeleteAsync().ConfigureAwait(false);
         }
     }
 

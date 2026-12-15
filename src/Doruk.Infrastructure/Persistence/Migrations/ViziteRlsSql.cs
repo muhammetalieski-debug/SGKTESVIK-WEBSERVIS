@@ -11,6 +11,8 @@ internal static class ViziteRlsSql
 
     public static readonly string Up = $"""
         GRANT SELECT, INSERT, UPDATE ON vizite_reports, vizite_queries, vizite_query_results TO doruk_app;
+        -- Vizite'de kapanan raporun yerel kopyası silinir (kişisel veri en aza indirilir).
+        GRANT DELETE ON vizite_reports TO doruk_app;
 
         ALTER TABLE vizite_reports ENABLE ROW LEVEL SECURITY;
         ALTER TABLE vizite_reports FORCE ROW LEVEL SECURITY;

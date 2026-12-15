@@ -54,16 +54,17 @@ public sealed partial class ViziteSorguKuyrugu(IServiceScopeFactory kapsamlar, I
                 {
                     throw;
                 }
-#pragma warning disable CA1031 // Bir işyerinin hatası diğerlerini durdurmamalı; işyeri bir sonraki turda yeniden denenir.
+#pragma warning disable CA1031 // Bir işyerinin hatası diğerlerini durdurmamalı.
                 catch (Exception ex)
 #pragma warning restore CA1031
                 {
                     LogIsyeriHatasi(logger, sorguId, isyeriId, ex.GetType().Name);
+                    await HataYazAsync(tenantId, sorguId, isyeriId).ConfigureAwait(false);
                 }
             }
         }).ConfigureAwait(false);
 
-        // Hata nedeniyle tamamlanmayan işyeri varsa sorgu açık kalır, sonraki turda yeniden denenir.
+        // Hata yazılamadığı için (ör. veritabanı kesintisi) tamamlanmayan işyeri varsa sorgu açık kalır, sonraki turda yeniden denenir.
         await using (var k = KiraciKapsami(tenantId, out var kapat))
         {
             using (kapat)
@@ -76,6 +77,24 @@ public sealed partial class ViziteSorguKuyrugu(IServiceScopeFactory kapsamlar, I
                     LogBitti(logger, sorguId, dto.Basarili, dto.Hatali, dto.RaporSayisi);
                 }
             }
+        }
+    }
+
+    private async Task HataYazAsync(Guid tenantId, Guid sorguId, Guid isyeriId)
+    {
+        try
+        {
+            await using var k = KiraciKapsami(tenantId, out var kapat);
+            using (kapat)
+            {
+                await k.ServiceProvider.GetRequiredService<ViziteSorguYurutucu>().UygulamaHatasiYazAsync(sorguId, isyeriId, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+#pragma warning disable CA1031 // Yazılamazsa işyeri sonraki turda yeniden denenir.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogIsyeriHatasi(logger, sorguId, isyeriId, ex.GetType().Name);
         }
     }
 
