@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<Bildirimler.BildirimService>();
         services.AddScoped<IceAktarma.IsyeriIceAktarmaService>();
         services.AddScoped<Vizite.ViziteSorguService>();
+        services.AddScoped<Panel.PanelService>();
         services.AddScoped<Vizite.ViziteSorguYurutucu>();
         services.TryAddSingleton(TimeProvider.System);
         return services;

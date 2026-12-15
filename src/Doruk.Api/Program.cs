@@ -78,6 +78,14 @@ try
         app.UseHttpsRedirection();
     }
 
+    // Web arayüzü (web/ derlemesi wwwroot'a kopyalanmışsa) aynı kökenden sunulur; ayrı CORS gerekmez.
+    var arayuzVar = File.Exists(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "index.html"));
+    if (arayuzVar)
+    {
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+    }
+
     app.UseMiddleware<CsrfKorumasiMiddleware>();
     app.UseAuthentication();
     app.UseAuthorization();
@@ -118,6 +126,14 @@ try
     v1.MapBildirimEndpoints();
     v1.MapIceAktarmaEndpoints();
     v1.MapViziteEndpoints();
+    v1.MapPanelEndpoints();
+
+    if (arayuzVar)
+    {
+        // Tek sayfalı uygulama: /api ve /health dışındaki bilinmeyen yollar index.html'e düşer.
+        app.MapFallbackToFile("{*yol:nonfile}", "index.html").AllowAnonymous();
+        app.MapFallback("/api/{**yol}", () => Results.NotFound()).AllowAnonymous();
+    }
 
     await app.RunAsync().ConfigureAwait(false);
 }

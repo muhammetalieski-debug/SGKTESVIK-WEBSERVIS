@@ -19,4 +19,12 @@
     <InternalsVisibleTo Include="Doruk.Api.Tests" />
     <InternalsVisibleTo Include="Doruk.IntegrationTests" />
   </ItemGroup>
+
+  <!-- Yayında web arayüzü (önceden "cd web && npm ci && npm run build" ile derlenmişse) wwwroot klasörüne konur. -->
+  <Target Name="ArayuzuKopyala" AfterTargets="Publish" Condition="Exists('$(MSBuildProjectDirectory)/../../web/dist/index.html')">
+    <ItemGroup>
+      <ArayuzDosyasi Include="$(MSBuildProjectDirectory)/../../web/dist/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ArayuzDosyasi)" DestinationFiles="@(ArayuzDosyasi->'$(PublishDir)wwwroot/%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>

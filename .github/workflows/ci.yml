@@ -135,6 +135,11 @@ jobs:
         run: |
           curl -fsS http://localhost:8080/health | tee health.json
           grep -q '"durum":"Healthy"' health.json
+      - name: Web arayüzü API ile aynı adresten sunuluyor
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS -D - -o /dev/null http://localhost:8080/vizite | grep -qi "content-security-policy: default-src 'self'"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/yok)" = "404"
       - name: İlk yönetici girişi (kısıtlı oturum beklenir)
         run: |
           PAROLA=$(grep '^DORUK_ILK_YONETICI_PAROLA=' .env | cut -d= -f2-)
@@ -154,7 +159,7 @@ jobs:
             "SELECT relname FROM pg_class WHERE relrowsecurity AND relforcerowsecurity ORDER BY relname" | tee rls.txt
           for t in companies workplaces tenants users user_roles user_claims user_logins user_tokens user_workplace_grants \
                    workplace_sgk_credentials data_keys audit_log sgk_call_logs \
-                   sgk_connection_status notifications; do grep -qx "$t" rls.txt; done
+                   sgk_connection_status notifications vizite_reports vizite_queries vizite_query_results; do grep -qx "$t" rls.txt; done
       - name: Denetim kaydı ve özet zinciri
         run: |
           # Başarısız giriş denemesi kaydedilmeli; denenen e-posta ve parola hiçbir yerde görünmemeli.

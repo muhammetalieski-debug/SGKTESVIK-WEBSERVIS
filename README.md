@@ -13,6 +13,7 @@ Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da 
 - Faz 1 / P4: SGK şifre kasası. İşyeri SGK kullanıcı adı ve şifreleri, TOTP anahtarları ve oturum anahtarları zarf şifrelemeyle (AES-256-GCM, firma veri anahtarı, Windows DPAPI veya HashiCorp Vault) saklanır; şifreler API'den hiç dönmez; değişiklikler değiştirilemez denetim kaydına (`audit_log`) yazılır. Bkz. [docs/kurulum/kasa.md](docs/kurulum/kasa.md).
 - Faz 1 / P5: Denetim kaydı ve teknik log. Giriş, kullanıcı/yetki, yapı, kasa ve reddedilen erişimler kim/ne zaman/hangi işyeri/sonuç ve IP ile `audit_log`'a yazılır; kayıtlar firma başına özet zinciriyle (SHA-256, veritabanı tetikleyicisi) birbirine bağlanır ve doğrulanabilir; teknik loglarda şifre, TC kimlik no ve belirteçler otomatik maskelenir; SGK çağrı logu 90 gün saklanır. Bkz. [docs/kurulum/denetim.md](docs/kurulum/denetim.md).
 - Faz 1 / P6a: SGK bağlantı testi altyapısı. `POST /api/v1/isyerleri/{id}/baglanti-testi` kasadaki bilgilerle yalnızca giriş dener (SORGU yetkisi); dakikada bir test, arka arkaya iki hatalı şifreden sonra bilgiler değişene kadar durur; sonuç kasa kaydına, SGK çağrı loguna ve denetim kaydına yazılır, hatalarda uygulama içi bildirim gider. Gerçek SGK istemcileri P6b/P6c'de eklenir. Bkz. [docs/kurulum/sgk-baglanti.md](docs/kurulum/sgk-baglanti.md).
+- Hızlı sürüm: Excel/CSV'den toplu işyeri ve SGK giriş bilgisi yükleme, toplu Vizite açık rapor sorgusu (yalnızca okuma, Worker kuyruğu) ve web arayüzü (ana sayfa göstergeleri, işyerleri, Vizite raporları, kullanıcılar). Arayüz API ile aynı adresten sunulur. Bkz. [docs/kullanim.md](docs/kullanim.md).
 - Faz 1 / P3: Kullanıcı girişi (çerez oturumu, CSRF başlığı, TOTP iki aşamalı doğrulama, parola politikası, hesap kilitleme), roller (SuperYonetici, KiraciYoneticisi, Uzman, Onaylayici, Goruntuleyici), işyeri bazlı SORGU/YAZMA/ONAY yetkileri ve kullanıcı yönetimi API'si. Kullanıcı tabloları da RLS ile kiracıya bağlıdır.
 
 ## Yapı
@@ -41,6 +42,9 @@ dotnet test Doruk.slnx                 # derle + test
 dotnet run --project src/Doruk.Api     # http://localhost:5120/health, /openapi/v1.json
 cd web && npm install && npm run dev   # http://localhost:5173 (API'ye vekil)
 ```
+
+Arayüzü API'den sunmak için `cd web && npm run build` çıktısını `src/Doruk.Api/wwwroot/` altına kopyalayın
+(Docker imajı ve `dotnet publish` bunu kendisi yapar).
 
 Veritabanı bağlantısı tanımlı değilse API veritabanı olmadan açılır ve sağlık kontrolü yalnızca süreci denetler.
 Veritabanıyla çalışırken anahtar kasası da gerekir; geliştirmede `Kasa__Saglayici=Yerel` (bkz. [docs/kurulum/kasa.md](docs/kurulum/kasa.md)).
