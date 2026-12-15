@@ -1,0 +1,416 @@
+{
+  "surum": "2026-12",
+  "kaynak_notu": "Bilgiler KOSGEB, TÜBİTAK ve ilgili bakanlıkların sitelerinde 2026 yılında yayımlanan program sayfalarından özetlenmiştir. Tutarlar ve şartlar sık değişir; başvurudan önce resmî sayfayı kontrol edin.",
+  "programlar": [
+    {
+      "id": "kosgeb-girisimci",
+      "ad": "Girişimci Destek Programı – İş Kurma Desteği",
+      "kurum": "KOSGEB",
+      "ozet": "Yeni kurulan (0-1 yaş) işletmelere kuruluş giderleri ve personel gideri desteği.",
+      "destek_unsurlari": [
+        "Kuruluş giderleri: geri ödemesiz (gerçek kişi ve sermaye şirketi için farklı üst limit)",
+        "Personel gideri desteği: ilk 3 yıl, her dönem için brüt asgari ücretin işverene maliyeti kadar",
+        "Kadın, genç, engelli, gazi ve şehit yakını girişimcilere kuruluş desteğinde artırım"
+      ],
+      "ihtiyaclar": ["kurulus", "finansman", "istihdam"],
+      "kriterler": {
+        "basvuran_tipleri": ["girisimci_adayi", "sahis", "limited", "anonim"],
+        "max_yas": 1,
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true
+      },
+      "notlar": [
+        "Uygulamalı Girişimcilik Eğitimi sertifikası gereklidir (girişimci adayları önce bu eğitimi almalı).",
+        "KOSGEB tarafından desteklenen sektörlerde faaliyet şartı vardır."
+      ],
+      "kadin_genc_avantaji": true,
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/1231/girisimci-destek-programi"
+    },
+    {
+      "id": "kosgeb-is-gelistirme",
+      "ad": "Girişimci Destek Programı – İş Geliştirme Desteği",
+      "kurum": "KOSGEB",
+      "ozet": "İmalat, bilişim ve Ar-Ge sektörlerindeki 0-3 yaş işletmelerin makine, yazılım ve işletme giderlerine destek.",
+      "destek_unsurlari": [
+        "Makine-teçhizat, yazılım ve hizmet alımı giderleri",
+        "Geri ödemesiz ve geri ödemeli destek bileşenleri"
+      ],
+      "ihtiyaclar": ["makine", "dijital", "finansman"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["imalat", "bilisim", "arge_hizmet"],
+        "max_yas": 3,
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true
+      },
+      "notlar": ["NACE: C-İmalat, 61, 62, 63 veya 72 olmalı."],
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/1231/girisimci-destek-programi"
+    },
+    {
+      "id": "kosgeb-dijital",
+      "ad": "KOBİ Dijital Dönüşüm Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "İmalat sanayindeki küçük ve orta ölçekli işletmelerin dijital dönüşüm yatırımları için faiz/kâr payı desteğiyle kredi.",
+      "destek_unsurlari": [
+        "Makine-teçhizat, yazılım ve donanım giderleri",
+        "Protokollü bankalar üzerinden kredi; destek puanı oranında geri ödemesiz katkı"
+      ],
+      "ihtiyaclar": ["dijital", "makine"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["imalat"],
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true,
+        "min_calisan": 10
+      },
+      "notlar": [
+        "İşletme küçük veya orta ölçekli olmalı (mikro işletmeler kapsam dışı).",
+        "TÜSSİDE, MEXT veya İHKİB yetkili danışmanından onaylı dijital olgunluk raporu gerekir."
+      ],
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/9144/kobi-dijital-donusum-destek-programi"
+    },
+    {
+      "id": "kosgeb-kapasite",
+      "ad": "Kapasite Geliştirme Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "Hızlı büyüyen KOBİ'lerin ölçek büyütme yatırımları ve büyük işletmelerin tedarikçi geliştirme projeleri.",
+      "destek_unsurlari": [
+        "Personel, makine-teçhizat ve kalıp, yazılım, hizmet alımı ve işletme sermayesi giderleri",
+        "Protokollü kamu bankaları üzerinden kredi; destek puanı oranında geri ödemesiz katkı"
+      ],
+      "ihtiyaclar": ["yatirim", "makine", "finansman", "egitim"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["imalat", "bilisim", "arge_hizmet"],
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true,
+        "min_calisan": 10
+      },
+      "notlar": ["'Hızlı büyüyen işletme' şartı aranır (teknogirişim vb. istisnalar var)."],
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/9200/kapasite-gelistirme-destek-programi"
+    },
+    {
+      "id": "kosgeb-kuresel",
+      "ad": "Küresel Rekabetçilik Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "İhracatını ve Ar-Ge harcamasını artıran, orta-yüksek/yüksek teknolojili şirketlerin küresel pazara yönelik projeleri.",
+      "destek_unsurlari": [
+        "Personel, makine-teçhizat, yazılım, hizmet alımı ve işletme sermayesi giderleri",
+        "Yüksek kredi üst limiti; destek puanı oranında geri ödemesiz katkı"
+      ],
+      "ihtiyaclar": ["ihracat", "arge", "yatirim"],
+      "kriterler": {
+        "basvuran_tipleri": ["limited", "anonim"],
+        "kosgeb_kaydi_gerekli": true,
+        "ihracatci_gerekli": true,
+        "kobi_gerekli": true
+      },
+      "notlar": ["Son üç yılda her yıl ihracatını artırmış olmak gibi kriterlerden biri sağlanmalı."],
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/9206/kuresel-rekabetcilik-destek-programi"
+    },
+    {
+      "id": "kosgeb-yesil",
+      "ad": "Yeşil Sanayi Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "KOBİ'lerin güneş enerjisi yatırımları ile temiz üretim ve döngüsel ekonomi projelerine geri ödemesiz destek.",
+      "destek_unsurlari": [
+        "Güneş enerjisi yatırımları: makine-teçhizat ve personel giderleri",
+        "Temiz ve döngüsel ekonomi: makine, yazılım ve hizmet alımı giderleri",
+        "Deprem bölgesindeki işletmelere daha yüksek destek oranı"
+      ],
+      "ihtiyaclar": ["yesil", "makine", "yatirim"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["imalat"],
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true
+      },
+      "notlar": ["Çağrı dönemlerinde başvuru alınır; yürürlükteki çağrıyı kontrol edin."],
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/9022/yesil-sanayi-destek-programi",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "kosgeb-deprem",
+      "ad": "Deprem Sonrası İşletmelerin Canlanması Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "6 Şubat 2023 depremlerinden etkilenen 11 ildeki işletmelerin faaliyetlerini sürdürmesine yönelik destek.",
+      "destek_unsurlari": ["İşletme giderleri ve yeniden faaliyete geçme desteği (dönemsel çağrılar)"],
+      "ihtiyaclar": ["finansman", "makine", "istihdam"],
+      "kriterler": {
+        "iller": ["Adana", "Adıyaman", "Diyarbakır", "Elazığ", "Gaziantep", "Hatay", "Kahramanmaraş", "Kilis", "Malatya", "Osmaniye", "Şanlıurfa"],
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "kosgeb_kaydi_gerekli": true
+      },
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekdetay/8982/deprem-sonrasi-isletmelerin-canlanmasi-destek-programi",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "kosgeb-yonde",
+      "ad": "YÖNDE – Yönderlik ve Değerlendirme Destek Programı",
+      "kurum": "KOSGEB",
+      "ozet": "KOBİ'lerin ihtiyaç analizi, danışmanlık ve yönderlik (mentorluk) hizmetlerine destek.",
+      "destek_unsurlari": ["Yönderlik, danışmanlık ve değerlendirme hizmet alımı giderleri"],
+      "ihtiyaclar": ["egitim", "dijital"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "kosgeb_kaydi_gerekli": true,
+        "kobi_gerekli": true
+      },
+      "url": "https://www.kosgeb.gov.tr/site/tr/genel/destekler/3/destekler"
+    },
+    {
+      "id": "tubitak-1507",
+      "ad": "TÜBİTAK 1507 – KOBİ Ar-Ge Başlangıç Destek Programı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "İlk kez Ar-Ge projesi yapacak KOBİ'lerin proje bütçesine geri ödemesiz hibe.",
+      "destek_unsurlari": [
+        "Personel, alet-teçhizat-yazılım, malzeme, hizmet alımı ve seyahat giderleri",
+        "Geri ödemesiz hibe (proje bütçesinin belirli bir oranı)"
+      ],
+      "ihtiyaclar": ["arge", "dijital"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "kobi_gerekli": true
+      },
+      "notlar": ["Çağrı dönemlerinde başvuru alınır; KOBİ'nin daha önce 1507 desteği almamış olması beklenir."],
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1507-tubitak-kobi-ar-ge-baslangic-destek-programi",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "tubitak-1501",
+      "ad": "TÜBİTAK 1501 – Sanayi Ar-Ge Projeleri Destekleme Programı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Her ölçekten şirketin yeni ürün/süreç geliştirmeye yönelik Ar-Ge projelerine hibe.",
+      "destek_unsurlari": [
+        "Ar-Ge personeli, teçhizat, malzeme, hizmet alımı giderleri",
+        "KOBİ'lere büyük işletmelerden daha yüksek hibe oranı"
+      ],
+      "ihtiyaclar": ["arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"]
+      },
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1501-tubitak-sanayi-ar-ge-projeleri-destekleme-programi"
+    },
+    {
+      "id": "tubitak-1512",
+      "ad": "TÜBİTAK 1512 – BiGG Bireysel Genç Girişim Programı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Teknoloji ve yenilik odaklı iş fikri olan girişimci adaylarına eğitim, mentorluk ve şirket kurma sonrası hibe.",
+      "destek_unsurlari": [
+        "1. aşama: uygulayıcı kuruluşta girişimcilik eğitimi ve mentorluk",
+        "2. aşama: kurulan şirkete geri ödemesiz sermaye desteği"
+      ],
+      "ihtiyaclar": ["kurulus", "arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["girisimci_adayi"]
+      },
+      "notlar": ["Başvuru sırasında şirket sahibi olmamak gerekir; başvurular uygulayıcı kuruluşlar üzerinden yapılır."],
+      "kadin_genc_avantaji": true,
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "tubitak-1602",
+      "ad": "TÜBİTAK 1602 – Patent Destek Programı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Yurt içi ve yurt dışı patent başvurusu ile tescil masraflarına hibe.",
+      "destek_unsurlari": ["Patent başvuru, araştırma, inceleme ve tescil ücretleri", "Patent vekili hizmet bedelleri"],
+      "ihtiyaclar": ["patent", "arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["girisimci_adayi", "sahis", "limited", "anonim", "kooperatif", "universite"]
+      },
+      "notlar": ["Gerçek kişiler de başvurabilir."],
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1602-tubitak-patent-destek-programi"
+    },
+    {
+      "id": "tubitak-1707",
+      "ad": "TÜBİTAK 1707 – Siparişe Dayalı Ar-Ge Projeleri için KOBİ Destekleme Çağrısı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Bir müşteriden sipariş almış KOBİ'lerin, siparişe yönelik ürün geliştirme Ar-Ge projelerine hibe.",
+      "destek_unsurlari": ["Ar-Ge proje giderleri için geri ödemesiz hibe"],
+      "ihtiyaclar": ["arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "kobi_gerekli": true
+      },
+      "notlar": ["Müşteri ile yapılmış sipariş/satış sözleşmesi gerekir."],
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1707-siparise-dayali-ar-ge-projeleri-icin-kobi-destekleme-cagrisi",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "tubitak-1832",
+      "ad": "TÜBİTAK 1832 – Sanayide Yeşil Dönüşüm Çağrısı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Karbon azaltımı, enerji ve kaynak verimliliği, döngüsel ekonomi alanında sanayi Ar-Ge projeleri.",
+      "destek_unsurlari": ["Yeşil dönüşüm Ar-Ge projelerine hibe"],
+      "ihtiyaclar": ["yesil", "arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["limited", "anonim", "kooperatif", "sahis"],
+        "sektorler": ["imalat", "enerji", "arge_hizmet", "bilisim"]
+      },
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1832-sanayide-yesil-donusum-cagrisi",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "tubitak-1505",
+      "ad": "TÜBİTAK 1505 – Üniversite-Sanayi İşbirliği Destek Programı",
+      "kurum": "TÜBİTAK TEYDEB",
+      "ozet": "Üniversite veya araştırma kurumlarının bilgi birikimini şirketlerin ihtiyacına dönüştüren ortak projeler.",
+      "destek_unsurlari": ["Araştırma kurumunca yürütülen proje bütçesine hibe; şirket bütçenin bir kısmını karşılar"],
+      "ihtiyaclar": ["arge"],
+      "kriterler": {
+        "basvuran_tipleri": ["universite", "limited", "anonim", "sahis"]
+      },
+      "url": "https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "stb-yatirim-tesvik",
+      "ad": "Yatırımlarda Devlet Yardımları (Yatırım Teşvik Belgesi)",
+      "kurum": "Sanayi ve Teknoloji Bakanlığı",
+      "ozet": "Belirli tutarı aşan sabit yatırımlar için KDV istisnası, gümrük vergisi muafiyeti, vergi indirimi, SGK işveren hissesi ve faiz desteği gibi teşvikler.",
+      "destek_unsurlari": [
+        "KDV istisnası ve gümrük vergisi muafiyeti",
+        "Vergi indirimi ve sigorta primi işveren hissesi desteği (yatırım türüne ve bölgeye göre)",
+        "Faiz/kâr payı desteği, yatırım yeri tahsisi"
+      ],
+      "ihtiyaclar": ["yatirim", "makine"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "min_yatirim_tl": 10000000
+      },
+      "notlar": [
+        "Asgari yatırım tutarı bölgeye ve yatırım konusuna göre değişir; buradaki eşik yalnızca kaba bir ön elemedir.",
+        "Başvuru E-TUYS sistemi üzerinden yapılır."
+      ],
+      "url": "https://www.sanayi.gov.tr"
+    },
+    {
+      "id": "stb-arge-tasarim-merkezi",
+      "ad": "Ar-Ge ve Tasarım Merkezi Belgesi (5746 sayılı Kanun)",
+      "kurum": "Sanayi ve Teknoloji Bakanlığı",
+      "ozet": "Belirli sayıda tam zamanlı Ar-Ge/tasarım personeli çalıştıran şirketlere vergi, SGK ve damga vergisi avantajları.",
+      "destek_unsurlari": [
+        "Ar-Ge/tasarım harcamalarının kurumlar vergisi matrahından indirimi",
+        "Personel gelir vergisi stopajı teşviki ve SGK işveren hissesi desteği",
+        "Damga vergisi istisnası"
+      ],
+      "ihtiyaclar": ["arge", "istihdam"],
+      "kriterler": {
+        "basvuran_tipleri": ["limited", "anonim"],
+        "min_calisan": 15
+      },
+      "notlar": ["Ar-Ge merkezi için en az 15, tasarım merkezi için en az 10 tam zamanlı Ar-Ge/tasarım personeli aranır."],
+      "url": "https://www.sanayi.gov.tr"
+    },
+    {
+      "id": "stb-teknopark",
+      "ad": "Teknoloji Geliştirme Bölgeleri (Teknopark)",
+      "kurum": "Sanayi ve Teknoloji Bakanlığı",
+      "ozet": "Teknoparkta Ar-Ge ve yazılım faaliyeti yürüten şirketlere kazanç vergisi istisnası ve personel teşvikleri.",
+      "destek_unsurlari": [
+        "Bölgedeki Ar-Ge/yazılım faaliyet kazancına kurumlar/gelir vergisi istisnası",
+        "Ar-Ge personeli ücretlerinde gelir vergisi ve SGK işveren hissesi teşviki"
+      ],
+      "ihtiyaclar": ["arge", "dijital", "kurulus"],
+      "kriterler": {
+        "basvuran_tipleri": ["girisimci_adayi", "sahis", "limited", "anonim"],
+        "sektorler": ["bilisim", "arge_hizmet", "imalat", "saglik", "enerji"]
+      },
+      "notlar": ["Teknopark yönetici şirketine proje başvurusu yapılır; girişimciler kuluçka merkezlerinden yararlanabilir."],
+      "url": "https://www.sanayi.gov.tr"
+    },
+    {
+      "id": "ticaret-fuar",
+      "ad": "Yurt Dışı Fuar Katılım Desteği",
+      "kurum": "Ticaret Bakanlığı",
+      "ozet": "Yurt dışındaki fuarlara bireysel veya milli katılımda stand, nakliye ve tanıtım giderlerine destek.",
+      "destek_unsurlari": ["Stand kirası, nakliye ve tanıtım giderleri", "Prestijli fuarlarda daha yüksek üst limit"],
+      "ihtiyaclar": ["ihracat"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"]
+      },
+      "notlar": ["Başvurular ilgili İhracatçı Birliği aracılığıyla yapılır."],
+      "url": "https://www.ticaret.gov.tr/destekler"
+    },
+    {
+      "id": "ticaret-pazara-giris",
+      "ad": "Pazara Giriş Belgesi ve Yurt Dışı Pazar Araştırması Desteği",
+      "kurum": "Ticaret Bakanlığı",
+      "ozet": "Hedef pazar için gereken belge, sertifika, pazar araştırması ve tanıtım giderlerine destek.",
+      "destek_unsurlari": ["Pazara giriş belgeleri (CE, helal vb.) ve test giderleri", "Yurt dışı pazar araştırması seyahat giderleri"],
+      "ihtiyaclar": ["ihracat", "egitim"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"]
+      },
+      "url": "https://www.ticaret.gov.tr/destekler"
+    },
+    {
+      "id": "ticaret-e-ihracat",
+      "ad": "E-İhracat Desteği",
+      "kurum": "Ticaret Bakanlığı",
+      "ozet": "E-ticaret siteleri üzerinden ihracat yapan veya yapmak isteyen firmalara üyelik, reklam ve lojistik desteği.",
+      "destek_unsurlari": ["E-ticaret pazar yeri üyelik ve reklam giderleri", "Yurt dışı depo ve lojistik giderleri"],
+      "ihtiyaclar": ["ihracat", "dijital"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["imalat", "ticaret", "tarim", "diger"]
+      },
+      "url": "https://www.ticaret.gov.tr/destekler"
+    },
+    {
+      "id": "kalkinma-ajansi",
+      "ad": "Kalkınma Ajansı Mali Destek Programları",
+      "kurum": "Bölge Kalkınma Ajansı",
+      "ozet": "Bölgenizdeki kalkınma ajansının dönemsel ilan ettiği KOBİ, turizm, yeşil dönüşüm ve dijitalleşme hibe ve faizsiz kredi programları.",
+      "destek_unsurlari": ["Proje bazlı hibe veya faizsiz kredi", "Teknik destek ve fizibilite desteği"],
+      "ihtiyaclar": ["finansman", "makine", "yesil", "dijital", "yatirim", "egitim", "ihracat"],
+      "kriterler": {},
+      "notlar": ["Programlar ve uygun sektörler her yıl değişir; ajansın sitesindeki güncel ilanları takip edin."],
+      "url": "https://www.sanayi.gov.tr",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    },
+    {
+      "id": "iskur-isbasi",
+      "ad": "İŞKUR İşbaşı Eğitim Programı",
+      "kurum": "İŞKUR",
+      "ozet": "İşverenin yanında eğitim alarak çalışan katılımcılara cep harçlığı ve sigorta primi İŞKUR tarafından ödenir.",
+      "destek_unsurlari": ["Katılımcı harçlığı ve genel sağlık sigortası/iş kazası primleri İŞKUR'dan", "Program sonrası istihdamda ek teşvikler"],
+      "ihtiyaclar": ["istihdam", "egitim"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif", "stk"],
+        "min_calisan": 2
+      },
+      "notlar": ["İşyerinde belirli sayıda sigortalı çalışan bulunması ve vergi/SGK borcu olmaması gerekir."],
+      "url": "https://www.iskur.gov.tr"
+    },
+    {
+      "id": "sgk-istihdam-tesvik",
+      "ad": "SGK İşveren Prim Teşvikleri",
+      "kurum": "SGK / İŞKUR",
+      "ozet": "Yeni personel alımında (genç, kadın, engelli, ilave istihdam vb.) işveren sigorta primlerinde indirim veya Hazine desteği.",
+      "destek_unsurlari": ["5 puanlık prim indirimi, ilave istihdam ve engelli istihdamı teşvikleri", "Teşvik türüne göre işveren hissesinin bir kısmı veya tamamı"],
+      "ihtiyaclar": ["istihdam"],
+      "kriterler": {
+        "basvuran_tipleri": ["sahis", "limited", "anonim", "kooperatif", "stk"]
+      },
+      "notlar": ["Teşvikler e-Bildirge'de kanun numarası seçilerek uygulanır; SGK borcu olmaması gerekir."],
+      "url": "https://www.sgk.gov.tr"
+    },
+    {
+      "id": "tkdk-ipard",
+      "ad": "IPARD III Kırsal Kalkınma Hibe Programı",
+      "kurum": "Tarım ve Kırsal Kalkınmayı Destekleme Kurumu (TKDK)",
+      "ozet": "AB fonlarıyla tarımsal işletmeler, gıda işleme, kırsal turizm ve kırsal ekonomik faaliyet yatırımlarına hibe.",
+      "destek_unsurlari": ["Uygun yatırım tutarının önemli bir kısmına geri ödemesiz hibe", "Ücretsiz proje hazırlama protokollü kuruluşlar"],
+      "ihtiyaclar": ["yatirim", "makine", "yesil", "kurulus"],
+      "kriterler": {
+        "basvuran_tipleri": ["girisimci_adayi", "sahis", "limited", "anonim", "kooperatif"],
+        "sektorler": ["tarim", "turizm", "imalat"]
+      },
+      "notlar": ["Yalnızca IPARD kapsamındaki illerde uygulanır; ilinizin kapsamda olup olmadığını TKDK'dan kontrol edin."],
+      "url": "https://www.tkdk.gov.tr",
+      "basvuru_turu": "Çağrı dönemlerinde"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teşvik Bulucu – Devlet Destek ve Hibe Eşleştirme</title>
+<style>
+  :root { --bg:#f6f7f9; --kart:#fff; --yazi:#1d2330; --soluk:#5b6475; --ana:#1f5fbf; --cizgi:#dde1e8; --iyi:#1c7c4a; --uyari:#a15c00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--yazi); line-height:1.5; }
+  header { background:var(--kart); border-bottom:1px solid var(--cizgi); padding:20px 24px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; color:var(--soluk); }
+  main { max-width:1100px; margin:0 auto; padding:24px; display:grid; grid-template-columns: 360px 1fr; gap:24px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  form, .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:20px; }
+  form { align-self:start; position:sticky; top:16px; }
+  label { display:block; font-weight:600; font-size:14px; margin:14px 0 4px; }
+  label:first-child { margin-top:0; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--cizgi); border-radius:6px; font:inherit; background:#fff; }
+  .izgara { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
+  .secim { display:flex; align-items:center; gap:6px; font-weight:400; margin:0; font-size:14px; }
+  .secim input { width:auto; }
+  button { margin-top:18px; width:100%; padding:11px; background:var(--ana); color:#fff; border:0; border-radius:6px; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  .ozet { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .rozet { background:#eaf1fb; color:var(--ana); border-radius:999px; padding:4px 12px; font-size:13px; font-weight:600; }
+  .sonuc { margin-bottom:14px; }
+  .sonuc h3 { margin:0 0 2px; font-size:17px; }
+  .ust { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .kurum { color:var(--soluk); font-size:14px; }
+  .puan { font-weight:700; font-size:20px; color:var(--iyi); white-space:nowrap; }
+  .puan small { font-size:12px; color:var(--soluk); font-weight:400; display:block; text-align:right; }
+  ul { margin:8px 0 0; padding-left:20px; }
+  li { margin:2px 0; }
+  .neden li::marker { content:"✓  "; color:var(--iyi); }
+  .uyari li::marker { content:"!  "; color:var(--uyari); font-weight:700; }
+  .uyari { color:var(--uyari); }
+  details { margin-top:8px; font-size:14px; }
+  a { color:var(--ana); }
+  .elenen { font-size:14px; color:var(--soluk); }
+  .bos { color:var(--soluk); text-align:center; padding:48px 20px; }
+  .not { font-size:13px; color:var(--soluk); margin-top:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Teşvik Bulucu</h1>
+  <p>Firmanızın bilgilerini girin; KOSGEB, TÜBİTAK, bakanlık ve kalkınma ajansı desteklerinden uygun olanları listeleyelim.</p>
+</header>
+<main>
+  <form id="form">
+    <label for="basvuran_tipi">Başvuran tipi</label>
+    <select id="basvuran_tipi" required></select>
+
+    <label for="il">İl</label>
+    <select id="il" required></select>
+
+    <label for="sektor">Sektör</label>
+    <select id="sektor" required></select>
+
+    <div class="izgara">
+      <div><label for="calisan_sayisi">Çalışan sayısı</label><input id="calisan_sayisi" type="number" min="0" value="0"></div>
+      <div><label for="kurulus_tarihi">Kuruluş tarihi</label><input id="kurulus_tarihi" type="date"></div>
+    </div>
+
+    <label for="yillik_ciro_tl">Yıllık ciro (TL)</label>
+    <input id="yillik_ciro_tl" type="number" min="0" step="1000" value="0">
+
+    <label for="yatirim_tutari_tl">Planlanan yatırım tutarı (TL, varsa)</label>
+    <input id="yatirim_tutari_tl" type="number" min="0" step="1000" value="0">
+
+    <label for="kosgeb_kaydi">KOSGEB kaydınız var mı?</label>
+    <select id="kosgeb_kaydi">
+      <option value="">Bilmiyorum</option><option value="true">Evet</option><option value="false">Hayır</option>
+    </select>
+
+    <label>Ne için destek arıyorsunuz?</label>
+    <div class="izgara" id="ihtiyaclar"></div>
+
+    <label>Diğer</label>
+    <label class="secim"><input type="checkbox" id="ihracat_yapiyor"> İhracat yapıyorum</label>
+    <label class="secim"><input type="checkbox" id="kadin_veya_genc_girisimci"> Kadın veya genç girişimciyim</label>
+
+    <button type="submit">Uygun destekleri bul</button>
+  </form>
+
+  <section id="sonuclar">
+    <div class="kart bos">Formu doldurup “Uygun destekleri bul” düğmesine basın.</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function doldur(sel, nesne) {
+  for (const [deger, etiket] of Object.entries(nesne)) sel.add(new Option(etiket, deger));
+}
+
+async function baslat() {
+  const s = await (await fetch("/api/secenekler")).json();
+  doldur($("basvuran_tipi"), s.basvuran_tipleri);
+  doldur($("sektor"), s.sektorler);
+  s.iller.forEach(il => $("il").add(new Option(il, il)));
+  $("basvuran_tipi").value = "limited";
+  $("il").value = "Ankara";
+  for (const [deger, etiket] of Object.entries(s.ihtiyaclar)) {
+    $("ihtiyaclar").insertAdjacentHTML("beforeend",
+      `<label class="secim"><input type="checkbox" name="ihtiyac" value="${deger}"> ${esc(etiket)}</label>`);
+  }
+}
+
+function profilOku() {
+  const k = $("kosgeb_kaydi").value;
+  return {
+    basvuran_tipi: $("basvuran_tipi").value,
+    il: $("il").value,
+    sektor: $("sektor").value,
+    calisan_sayisi: Number($("calisan_sayisi").value || 0),
+    yillik_ciro_tl: Number($("yillik_ciro_tl").value || 0),
+    yatirim_tutari_tl: Number($("yatirim_tutari_tl").value || 0),
+    kurulus_tarihi: $("kurulus_tarihi").value || null,
+    kosgeb_kaydi: k === "" ? null : k === "true",
+    ihracat_yapiyor: $("ihracat_yapiyor").checked,
+    kadin_veya_genc_girisimci: $("kadin_veya_genc_girisimci").checked,
+    ihtiyaclar: [...document.querySelectorAll('input[name="ihtiyac"]:checked')].map(i => i.value),
+  };
+}
+
+function liste(dizi, sinif) {
+  return dizi.length ? `<ul class="${sinif}">${dizi.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+}
+
+function goster(y) {
+  const uygun = y.uygun_programlar.map(s => `
+    <article class="kart sonuc">
+      <div class="ust">
+        <div><h3>${esc(s.program.ad)}</h3><div class="kurum">${esc(s.program.kurum)} · ${esc(s.program.basvuru_turu)}</div></div>
+        <div class="puan">${s.puan}<small>uygunluk</small></div>
+      </div>
+      <p>${esc(s.program.ozet)}</p>
+      ${liste(s.nedenler, "neden")}
+      ${liste(s.uyarilar, "uyari")}
+      <details><summary>Destek unsurları ve notlar</summary>
+        ${liste(s.program.destek_unsurlari, "")}
+        ${liste(s.program.notlar, "")}
+      </details>
+      <p><a href="${esc(s.program.url)}" target="_blank" rel="noopener">Resmî sayfaya git →</a></p>
+    </article>`).join("");
+
+  const elenen = y.uygun_olmayanlar.map(e =>
+    `<li><strong>${esc(e.ad)}</strong> (${esc(e.kurum)}): ${esc(e.elenme_nedenleri.join(" "))}</li>`).join("");
+
+  $("sonuclar").innerHTML = `
+    <div class="ozet">
+      <span class="rozet">${y.uygun_programlar.length} uygun program</span>
+      <span class="rozet">${y.kobi_mi ? "KOBİ" : "KOBİ değil"}</span>
+      ${y.kalkinma_ajansi ? `<span class="rozet">${esc(y.kalkinma_ajansi)}</span>` : ""}
+    </div>
+    ${uygun || '<div class="kart bos">Bu profile uygun program bulunamadı. İhtiyaç seçimlerini genişletmeyi deneyin.</div>'}
+    ${elenen ? `<details class="kart elenen"><summary>Uygun bulunmayan ${y.uygun_olmayanlar.length} program ve nedenleri</summary><ul>${elenen}</ul></details>` : ""}
+    <p class="not">${esc(y.uyari)}</p>`;
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/api/eslestir", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(profilOku()),
+  });
+  if (!r.ok) { $("sonuclar").innerHTML = `<div class="kart bos">Hata: ${esc(await r.text())}</div>`; return; }
+  goster(await r.json());
+});
+
+baslat();
+</script>
+</body>
+</html>
