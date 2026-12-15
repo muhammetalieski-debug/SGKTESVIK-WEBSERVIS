@@ -1,7 +1,9 @@
+using Doruk.Domain.Bildirimler;
 using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
+using Doruk.Domain.Sgk;
 using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -208,5 +210,60 @@ internal sealed class VeriAnahtariConfiguration : IEntityTypeConfiguration<VeriA
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         // Sistem anahtarı (tenant_id boş) için de sürüm tekil olmalı.
         b.HasIndex(x => new { x.TenantId, x.Surum }).IsUnique().AreNullsDistinct(false);
+    }
+}
+
+internal sealed class SgkBaglantiDurumuConfiguration : IEntityTypeConfiguration<SgkBaglantiDurumu>
+{
+    public void Configure(EntityTypeBuilder<SgkBaglantiDurumu> b)
+    {
+        b.ToTable("sgk_connection_status");
+        b.HasKey(x => new { x.IsyeriId, x.Servis });
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Servis).HasColumnName("service").HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.SonDenemeZamani).HasColumnName("last_attempt_at");
+        b.Property(x => x.SonSonuc).HasColumnName("last_result").HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.SonSgkHataKodu).HasColumnName("last_sgk_error_code").HasMaxLength(SgkHataKodu.KodMaxLength);
+        b.Property(x => x.ArdisikHataliKimlik).HasColumnName("consecutive_auth_failures");
+        b.Property(x => x.KilitZamani).HasColumnName("halted_at");
+        b.Property(x => x.Surum).IsRowVersion();
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SgkHataKoduConfiguration : IEntityTypeConfiguration<SgkHataKodu>
+{
+    public void Configure(EntityTypeBuilder<SgkHataKodu> b)
+    {
+        b.ToTable("sgk_error_codes");
+        b.HasKey(x => new { x.Servis, x.Kod });
+        b.Ignore(x => x.Tanimsiz);
+        b.Property(x => x.Servis).HasColumnName("service").HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Kod).HasColumnName("code").HasMaxLength(SgkHataKodu.KodMaxLength);
+        b.Property(x => x.Mesaj).HasColumnName("message").HasMaxLength(SgkHataKodu.MesajMaxLength);
+        b.Property(x => x.Kaynak).HasColumnName("source").HasMaxLength(SgkHataKodu.KaynakMaxLength);
+        b.Property(x => x.IlkGorulme).HasColumnName("first_seen_at");
+    }
+}
+
+internal sealed class BildirimConfiguration : IEntityTypeConfiguration<Bildirim>
+{
+    public void Configure(EntityTypeBuilder<Bildirim> b)
+    {
+        b.ToTable("notifications");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.KullaniciId).HasColumnName("user_id");
+        b.Property(x => x.Tur).HasColumnName("type").HasMaxLength(Bildirim.TurMaxLength).IsRequired();
+        b.Property(x => x.Baslik).HasColumnName("title").HasMaxLength(Bildirim.BaslikMaxLength).IsRequired();
+        b.Property(x => x.Mesaj).HasColumnName("message").HasMaxLength(Bildirim.MesajMaxLength).IsRequired();
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.OlusturmaZamani).HasColumnName("created_at");
+        b.Property(x => x.OkunmaZamani).HasColumnName("read_at");
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Kullanici>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.TenantId, x.KullaniciId, x.OlusturmaZamani });
     }
 }

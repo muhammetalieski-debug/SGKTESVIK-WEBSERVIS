@@ -153,7 +153,8 @@ jobs:
           docker compose exec -T postgres psql -U doruk -d doruk -Atc \
             "SELECT relname FROM pg_class WHERE relrowsecurity AND relforcerowsecurity ORDER BY relname" | tee rls.txt
           for t in companies workplaces tenants users user_roles user_claims user_logins user_tokens user_workplace_grants \
-                   workplace_sgk_credentials data_keys audit_log sgk_call_logs; do grep -qx "$t" rls.txt; done
+                   workplace_sgk_credentials data_keys audit_log sgk_call_logs \
+                   sgk_connection_status notifications; do grep -qx "$t" rls.txt; done
       - name: Denetim kaydı ve özet zinciri
         run: |
           # Başarısız giriş denemesi kaydedilmeli; denenen e-posta ve parola hiçbir yerde görünmemeli.

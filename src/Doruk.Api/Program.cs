@@ -6,6 +6,7 @@ using Doruk.Api.Hosting;
 using Doruk.Application;
 using Doruk.Infrastructure;
 using Doruk.Infrastructure.Loglama;
+using Doruk.Integration.Sgk;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
@@ -28,6 +29,7 @@ try
     builder.Services.AddDorukGuvenlik(builder.Configuration, builder.Environment);
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddDorukSgk(builder.Configuration);
 
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
@@ -112,6 +114,8 @@ try
     v1.MapSgkKimlikEndpoints();
     v1.MapKasaEndpoints();
     v1.MapDenetimEndpoints();
+    v1.MapSgkBaglantiEndpoints();
+    v1.MapBildirimEndpoints();
 
     await app.RunAsync().ConfigureAwait(false);
 }

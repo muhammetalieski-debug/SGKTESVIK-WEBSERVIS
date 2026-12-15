@@ -12,6 +12,7 @@ Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da 
 - Faz 1 / P2: Kiracı → Şirket → İşyeri yapısı, 26 haneli sicil no ayrıştırma, EF Core migration'ları, uygulama filtresi + PostgreSQL RLS ile kiracı izolasyonu.
 - Faz 1 / P4: SGK şifre kasası. İşyeri SGK kullanıcı adı ve şifreleri, TOTP anahtarları ve oturum anahtarları zarf şifrelemeyle (AES-256-GCM, firma veri anahtarı, Windows DPAPI veya HashiCorp Vault) saklanır; şifreler API'den hiç dönmez; değişiklikler değiştirilemez denetim kaydına (`audit_log`) yazılır. Bkz. [docs/kurulum/kasa.md](docs/kurulum/kasa.md).
 - Faz 1 / P5: Denetim kaydı ve teknik log. Giriş, kullanıcı/yetki, yapı, kasa ve reddedilen erişimler kim/ne zaman/hangi işyeri/sonuç ve IP ile `audit_log`'a yazılır; kayıtlar firma başına özet zinciriyle (SHA-256, veritabanı tetikleyicisi) birbirine bağlanır ve doğrulanabilir; teknik loglarda şifre, TC kimlik no ve belirteçler otomatik maskelenir; SGK çağrı logu 90 gün saklanır. Bkz. [docs/kurulum/denetim.md](docs/kurulum/denetim.md).
+- Faz 1 / P6a: SGK bağlantı testi altyapısı. `POST /api/v1/isyerleri/{id}/baglanti-testi` kasadaki bilgilerle yalnızca giriş dener (SORGU yetkisi); dakikada bir test, arka arkaya iki hatalı şifreden sonra bilgiler değişene kadar durur; sonuç kasa kaydına, SGK çağrı loguna ve denetim kaydına yazılır, hatalarda uygulama içi bildirim gider. Gerçek SGK istemcileri P6b/P6c'de eklenir. Bkz. [docs/kurulum/sgk-baglanti.md](docs/kurulum/sgk-baglanti.md).
 - Faz 1 / P3: Kullanıcı girişi (çerez oturumu, CSRF başlığı, TOTP iki aşamalı doğrulama, parola politikası, hesap kilitleme), roller (SuperYonetici, KiraciYoneticisi, Uzman, Onaylayici, Goruntuleyici), işyeri bazlı SORGU/YAZMA/ONAY yetkileri ve kullanıcı yönetimi API'si. Kullanıcı tabloları da RLS ile kiracıya bağlıdır.
 
 ## Yapı
@@ -68,6 +69,7 @@ dotnet ef database update 0 -p src/Doruk.Infrastructure -s src/Doruk.Infrastruct
 - Anahtar kasası (Vault / DPAPI): [docs/kurulum/kasa.md](docs/kurulum/kasa.md)
 - Windows Server / IIS: [docs/kurulum/iis.md](docs/kurulum/iis.md)
 - Denetim kaydı, log maskeleme ve saklama: [docs/kurulum/denetim.md](docs/kurulum/denetim.md)
+- SGK bağlantı testi ve ayarları: [docs/kurulum/sgk-baglanti.md](docs/kurulum/sgk-baglanti.md)
 
 ## Güvenlik kuralları
 

@@ -22,6 +22,7 @@ public sealed class LogMaskeleyiciTests
     [InlineData("anahtar hvs.sahtesahtesahtesahte geçersiz", "anahtar hvs.*** geçersiz")]
     [InlineData("sarili=vault:v1:QUJDREVGR0hJSktMTU5PUA==", "sarili=vault:v1:***")]
     [InlineData("deger dk1:AQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAA kaydedildi", "deger dk1:*** kaydedildi")]
+    [InlineData("<sonucKod>0</sonucKod><wsToken>sahte-oturum</wsToken>", "<sonucKod>0</sonucKod><wsToken>***</wsToken>")]
     public void Icerik_maskelenir(string girdi, string beklenen) => Assert.Equal(beklenen, LogMaskeleyici.Maskele(girdi));
 
     [Theory]

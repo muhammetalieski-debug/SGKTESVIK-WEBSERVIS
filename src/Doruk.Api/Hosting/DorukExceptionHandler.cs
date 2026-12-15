@@ -21,6 +21,7 @@ internal sealed partial class DorukExceptionHandler(IProblemDetailsService probl
             NotFoundException e => (StatusCodes.Status404NotFound, "Bulunamadı", e.Message),
             ForbiddenException e => (StatusCodes.Status403Forbidden, "Yetkisiz işlem", e.Message),
             ConflictException e => (StatusCodes.Status409Conflict, "Çakışma", e.Message),
+            CokSikIstekException e => (StatusCodes.Status429TooManyRequests, "Çok sık istek", e.Message),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Çakışma",
                 "Kayıt siz görüntüledikten sonra değiştirilmiş. Sayfayı yenileyip tekrar deneyin."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
