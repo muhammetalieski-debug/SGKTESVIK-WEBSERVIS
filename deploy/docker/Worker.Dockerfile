@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Doruk.Worker – çok aşamalı derleme. Çalışma imajı root olmayan kullanıcıyla çalışır.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1
 WORKDIR /src
