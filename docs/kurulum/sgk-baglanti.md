@@ -51,15 +51,15 @@ düşer). Kaynaklar: WSDL (`?wsdl`) ve SGK WS_VİZİTE kılavuzu (duyuru 14.09.2
 | wsLogin alanı | Kasadaki alan | Kılavuz |
 |---|---|---|
 | `kullaniciAdi` | Kullanıcı kodu (kullanıcı adı) | CHAR(11), "Kullanıcı Kodu" |
-| `isyeriKodu` | Ek kod | DECIMAL(4), "İşyeri Kodu"; hata 102 "Kullanıcı Kodu Boş Olamaz" |
+| `isyeriKodu` | Ek kod | DECIMAL(4), "İşyeri Kodu"; hata 102 "Kullanıcı Kodu Boş Olamaz". 4 haneden kısa kod da kabul edilir. |
 | `isyeriSifresi` | İşyeri şifresi | CHAR(36) |
 
-Sistem şifresi Vizite girişinde kullanılmaz (İşveren Sistemi için). Bu eşleme kullanıcı kararıdır; canlı SGK ile ilk
-başarılı teste kadar **DOĞRULANMADI**. Sonuç kodları: 0 başarılı (belirteç de dönmeli), 105 hatalı kimlik (deneme
+Sistem şifresi Vizite girişinde kullanılmaz (İşveren Sistemi için). Eşleme 15.12.2026'da canlı SGK ile
+**doğrulandı** (kullanıcının bilgisayarından `vizite-giris-denemesi.ps1`: HTTP 200, sonuç kodu 0, belirteç döndü). Sonuç kodları: 0 başarılı (belirteç de dönmeli), 105 hatalı kimlik (deneme
 sayacı), diğerleri SGK hatası; açıklamalar `sgk_error_codes` tablosuna kılavuz kaynağıyla girilmiştir.
 
 Adres varsayılanı kılavuzdaki `https://uyg.sgk.gov.tr/Ws_Vizite/services/ViziteGonder`; WSDL'deki `soap:address`
-düz HTTP ve 9093 portunu gösterir. HTTPS uçta SOAP çağrısının çalıştığı **DOĞRULANMADI**. Servis varsayılan olarak
+düz HTTP ve 9093 portunu gösterir; HTTPS uçta SOAP çağrısının çalıştığı 15.12.2026'da **doğrulandı**. Servis varsayılan olarak
 kapalıdır (`Sgk__Vizite__Etkin=true` ile açılır).
 
 ### Canlı deneme (kendi bilgisayarınızdan)

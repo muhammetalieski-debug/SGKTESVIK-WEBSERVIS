@@ -18,7 +18,7 @@ namespace Doruk.Integration.Sgk;
 /// başarılı (30 dakikalık belirteç), 105 kullanıcı adı/kodu/şifre hatalı.</item>
 /// </list>
 /// Kasa eşlemesi (kullanıcı kararı, 2026-12-15): kullanıcı adı ← kullanıcı kodu, işyeri kodu ← ek kod, şifre ←
-/// işyeri şifresi. Canlı SGK ile ilk başarılı teste kadar DOĞRULANMADI.
+/// işyeri şifresi. 15.12.2026'da canlı SGK ile HTTPS uçta doğrulandı (sonuç kodu 0, belirteç döndü).
 /// Dönen belirteç saklanmaz; Vizite'de oturum kapatma metodu yoktur, belirteç 30 dakikada kendiliğinden düşer.
 /// </summary>
 internal sealed class ViziteBaglantiIstemcisi(IHttpClientFactory http, SgkSecenekleri ayar) : ISgkBaglantiIstemcisi
