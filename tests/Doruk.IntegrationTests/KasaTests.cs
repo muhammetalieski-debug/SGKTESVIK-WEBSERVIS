@@ -141,7 +141,7 @@ public sealed class KasaTests(PostgresFixture pg) : IAsyncLifetime, IDisposable
         await yonetici.DeleteAsync(U($"/api/v1/isyerleri/{w}/sgk-kimlik/SistemSifresi"));
 
         await using var conn = await Admin();
-        await using (var cmd = new NpgsqlCommand("SELECT action, details::text FROM audit_log WHERE tenant_id = @t AND target_id = @w ORDER BY occurred_at", conn))
+        await using (var cmd = new NpgsqlCommand("SELECT action, details::text FROM audit_log WHERE tenant_id = @t AND target_id = @w AND action LIKE 'sgk_kimlik.%' ORDER BY seq", conn))
         {
             cmd.Parameters.AddWithValue("t", tenant);
             cmd.Parameters.AddWithValue("w", w.ToString());

@@ -1,3 +1,4 @@
+using Doruk.Application.Denetim;
 using Doruk.Application.Ortak;
 using Doruk.Domain.Kiracilar;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ public sealed record KiraciOlustur(string Ad, TenantType Tip, bool TotpZorunlu =
 public sealed record KiraciGuncelle(string Ad, TenantType Tip, bool Aktif, bool TotpZorunlu, uint Surum);
 
 /// <summary>Kiracı yönetimi. Kiracı oluşturma ve değiştirme yalnızca süper yöneticiye açıktır (API politikası).</summary>
-public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
+public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant, DenetimKaydedici denetim)
 {
     public async Task<Sayfa<KiraciDto>> ListeleAsync(SayfaIstegi istek, CancellationToken ct)
     {
@@ -36,6 +37,7 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
         var t = new Tenant(komut.Ad, komut.Tip);
         t.TotpZorunluAyarla(komut.TotpZorunlu);
         db.Tenants.Add(t);
+        denetim.Ekle(new DenetimOlayi("kiraci.olustur", "kiraci", t.Id.ToString()) { Ayrinti = new { tip = t.Tip.ToString(), totpZorunlu = t.TotpZorunlu } });
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return Dto(t);
     }
@@ -47,6 +49,7 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
         SurumKontrolu.Dogrula(t.Surum, komut.Surum);
         t.Guncelle(komut.Ad, komut.Tip, komut.Aktif);
         t.TotpZorunluAyarla(komut.TotpZorunlu);
+        denetim.Ekle(new DenetimOlayi("kiraci.guncelle", "kiraci", t.Id.ToString()) { Ayrinti = new { tip = t.Tip.ToString(), aktif = t.Aktif, totpZorunlu = t.TotpZorunlu } });
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return Dto(t);
     }

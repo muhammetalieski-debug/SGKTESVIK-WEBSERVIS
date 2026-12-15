@@ -34,15 +34,20 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasColumnName("details");
 
                     b.Property<string>("HedefId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("target_id");
 
                     b.Property<string>("HedefTur")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("target_type");
+
+                    b.Property<string>("IpAdresi")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip_address");
 
                     b.Property<string>("Islem")
                         .IsRequired()
@@ -50,9 +55,28 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("action");
 
+                    b.Property<Guid?>("IsyeriId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workplace_id");
+
+                    b.Property<string>("KorelasyonId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("correlation_id");
+
                     b.Property<Guid?>("KullaniciId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
+
+                    b.Property<long>("Sira")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seq");
+
+                    b.Property<string>("Sonuc")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("result");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
@@ -65,10 +89,91 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_audit_log");
 
+                    b.HasIndex("TenantId", "Sira")
+                        .IsUnique()
+                        .HasDatabaseName("ix_audit_log_tenant_id_seq");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "Sira"), false);
+
                     b.HasIndex("TenantId", "Zaman")
                         .HasDatabaseName("ix_audit_log_tenant_id_occurred_at");
 
                     b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Doruk.Domain.Denetim.SgkCagriKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Basarili")
+                        .HasColumnType("boolean")
+                        .HasColumnName("success");
+
+                    b.Property<DateTimeOffset>("Baslangic")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<int?>("HttpDurum")
+                        .HasColumnType("integer")
+                        .HasColumnName("http_status");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("operation");
+
+                    b.Property<string>("Istek")
+                        .HasMaxLength(16000)
+                        .HasColumnType("character varying(16000)")
+                        .HasColumnName("request_masked");
+
+                    b.Property<Guid?>("IsyeriId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workplace_id");
+
+                    b.Property<string>("KorelasyonId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<string>("Servis")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("service");
+
+                    b.Property<string>("SgkHataKodu")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sgk_error_code");
+
+                    b.Property<int>("SureMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Yanit")
+                        .HasMaxLength(16000)
+                        .HasColumnType("character varying(16000)")
+                        .HasColumnName("response_masked");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sgk_call_logs");
+
+                    b.HasIndex("Baslangic")
+                        .HasDatabaseName("ix_sgk_call_logs_started_at");
+
+                    b.HasIndex("TenantId", "Baslangic")
+                        .HasDatabaseName("ix_sgk_call_logs_tenant_id_started_at");
+
+                    b.ToTable("sgk_call_logs", (string)null);
                 });
 
             modelBuilder.Entity("Doruk.Domain.Isyerleri.IsyeriSgkKimligi", b =>
@@ -666,6 +771,16 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasName("pk_user_tokens");
 
                     b.ToTable("user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Doruk.Domain.Denetim.SgkCagriKaydi", b =>
+                {
+                    b.HasOne("Doruk.Domain.Kiracilar.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sgk_call_logs_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Doruk.Domain.Isyerleri.IsyeriSgkKimligi", b =>

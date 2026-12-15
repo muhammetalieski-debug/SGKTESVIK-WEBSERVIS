@@ -1,3 +1,4 @@
+using Doruk.Application.Denetim;
 using Doruk.Application.Ortak;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
@@ -31,7 +32,8 @@ public sealed record IsyeriYetkisiDto(Guid IsyeriId, bool Sorgu, bool Yazma, boo
 public sealed class KullaniciYonetimService(
     UserManager<Kullanici> users,
     DorukDbContext db,
-    ITenantContext tenant)
+    ITenantContext tenant,
+    DenetimKaydedici denetim)
 {
     public async Task<Sayfa<KullaniciDto>> ListeleAsync(SayfaIstegi istek, Guid? kiraciId, CancellationToken ct)
     {
@@ -77,6 +79,7 @@ public sealed class KullaniciYonetimService(
 
         Kontrol(await users.CreateAsync(u, komut.GeciciParola).ConfigureAwait(false));
         Kontrol(await users.AddToRolesAsync(u, komut.Roller.Distinct()).ConfigureAwait(false));
+        await Denetle("kullanici.olustur", u, new { roller = komut.Roller.Distinct().Order(StringComparer.Ordinal).ToArray() }, ct).ConfigureAwait(false);
         return await Dto(u).ConfigureAwait(false);
     }
 
@@ -124,6 +127,8 @@ public sealed class KullaniciYonetimService(
             Kontrol(await users.UpdateSecurityStampAsync(u).ConfigureAwait(false));
         }
 
+        await Denetle("kullanici.guncelle", u, new { aktif = u.Aktif, eklenenRoller = eklenecek, kaldirilanRoller = silinecek }, ct).ConfigureAwait(false);
+
         return await Dto(u).ConfigureAwait(false);
     }
 
@@ -137,6 +142,7 @@ public sealed class KullaniciYonetimService(
 
         Kontrol(await users.SetLockoutEndDateAsync(u, null).ConfigureAwait(false));
         Kontrol(await users.ResetAccessFailedCountAsync(u).ConfigureAwait(false));
+        await Denetle("kullanici.kilit_ac", u, null, ct).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<IsyeriYetkisiDto>> YetkileriGetirAsync(Guid id, CancellationToken ct)
@@ -193,9 +199,19 @@ public sealed class KullaniciYonetimService(
             db.IsyeriYetkileri.Add(new IsyeriYetkisi(tenantId, id, y.IsyeriId, izin));
         }
 
+        denetim.Ekle(new DenetimOlayi("kullanici.isyeri_yetkileri", "kullanici", id.ToString())
+        {
+            KiraciId = tenantId,
+            Ayrinti = new { yetkiler = yetkiler.Select(y => new { isyeriId = y.IsyeriId, sorgu = true, yazma = y.Yazma, onay = y.Onay }).ToArray() },
+        });
+
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return await YetkileriGetirAsync(id, ct).ConfigureAwait(false);
     }
+
+    /// <summary>Kullanıcı işlemini hedef kullanıcının firmasının zincirine yazar (süper yöneticinin işlemleri dahil).</summary>
+    private Task Denetle(string islem, Kullanici hedef, object? ayrinti, CancellationToken ct) =>
+        denetim.KaydetAsync(new DenetimOlayi(islem, "kullanici", hedef.Id.ToString()) { KiraciId = hedef.TenantId, Ayrinti = ayrinti }, ct);
 
     private IQueryable<Kullanici> Kapsam(Guid? kiraciId)
     {

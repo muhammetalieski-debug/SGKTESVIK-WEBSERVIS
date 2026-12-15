@@ -27,7 +27,10 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddScoped<ITenantContext, SistemTenantContext>();
+        services.TryAddScoped<IIstekBaglami, Denetim.BosIstekBaglami>();
         services.AddScoped<Kimlik.OzelKapsam>();
+        services.AddScoped<Application.Denetim.IDenetimZinciri, Denetim.DenetimZinciri>();
+        services.AddScoped<Application.Denetim.ISgkCagriGunlugu, Loglama.SgkCagriGunlugu>();
         services.AddDorukKasa(configuration);
         var healthChecks = services.AddHealthChecks();
 

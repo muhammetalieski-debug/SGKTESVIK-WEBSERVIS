@@ -43,4 +43,4 @@ Tek sunucuda API, Worker ve PostgreSQL'i birlikte çalıştırır.
 - Docker Hub erişimi kısıtlıysa `.env` içinde `POSTGRES_IMAGE` ile aynı resmî imajın başka bir aynası verilebilir.
 - Oturum çerezi `Secure` işaretlidir; tarayıcıdan giriş için HTTPS (ters vekil) gerekir. Yalnızca `localhost` istisnadır.
 - Durum değiştiren her `/api` ve `/auth` isteği `X-Doruk-Istek: 1` başlığını taşımalıdır (CSRF koruması).
-- Loglar JSON biçiminde standart çıktıya yazılır: `docker compose logs -f api worker`.
+- Loglar JSON biçiminde standart çıktıya yazılır: `docker compose logs -f api worker`. Şifre, TC kimlik numarası ve belirteçler yazılmadan önce maskelenir; Worker her gün denetim zincirini doğrular ve SGK çağrı loglarının saklama süresini uygular (bkz. [denetim.md](denetim.md)).

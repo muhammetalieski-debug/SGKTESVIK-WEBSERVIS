@@ -1,7 +1,6 @@
-using System.Text.Json;
+using Doruk.Application.Denetim;
 using Doruk.Application.Isyerleri;
 using Doruk.Application.Ortak;
-using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Infrastructure.Kimlik;
 using Doruk.Infrastructure.Persistence;
@@ -18,7 +17,7 @@ public sealed record AnahtarYenilemeSonucu(int FirmaSayisi, int YenidenSifrelene
 /// SGK kimlik bilgilerini ve kullanıcı belirteçlerini yeni sürümle yeniden şifreler, tüm veri anahtarlarını
 /// kasanın güncel ana anahtarıyla yeniden sarar. Eski sürümler silinmez (oturum anahtarları onlarla okunur).
 /// </summary>
-public sealed class AnahtarYenilemeService(IServiceScopeFactory kapsamlar, ITenantContext tenant, IDorukDbContext db, TimeProvider saat)
+public sealed class AnahtarYenilemeService(IServiceScopeFactory kapsamlar, ITenantContext tenant, IDorukDbContext db, DenetimKaydedici denetim)
 {
     public async Task<AnahtarYenilemeSonucu> YenileAsync(CancellationToken ct)
     {
@@ -47,9 +46,7 @@ public sealed class AnahtarYenilemeService(IServiceScopeFactory kapsamlar, ITena
         }
 
         var sonuc = new AnahtarYenilemeSonucu(firmalar.Count, deger, sarilan);
-        db.DenetimKayitlari.Add(new DenetimKaydi(null, tenant.KullaniciId, "kasa.anahtar_yenile", "sistem", null,
-            JsonSerializer.Serialize(sonuc), saat.GetUtcNow()));
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        await denetim.KaydetAsync(new DenetimOlayi("kasa.anahtar_yenile", "sistem") { KiraciId = null, Ayrinti = sonuc }, ct).ConfigureAwait(false);
         return sonuc;
     }
 

@@ -43,6 +43,8 @@ public static partial class IlkYoneticiKurulumu
         };
         KullaniciYonetimService.Kontrol(await users.CreateAsync(u, parola).ConfigureAwait(false));
         KullaniciYonetimService.Kontrol(await users.AddToRoleAsync(u, Roller.SuperYonetici).ConfigureAwait(false));
+        await sp.GetRequiredService<Application.Denetim.DenetimKaydedici>()
+            .KaydetAsync(new Application.Denetim.DenetimOlayi("kurulum.ilk_yonetici", "kullanici", u.Id.ToString()), ct).ConfigureAwait(false);
         LogOlusturuldu(logger);
     }
 

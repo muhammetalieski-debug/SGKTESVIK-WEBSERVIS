@@ -14,6 +14,7 @@ internal static class GuvenlikKayitlari
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContext, HttpTenantContext>();
+        services.AddScoped<IIstekBaglami, Hosting.HttpIstekBaglami>();
         services.AddScoped<KullaniciYonetimService>();
 
         var parola = configuration.GetSection("Guvenlik:Parola");

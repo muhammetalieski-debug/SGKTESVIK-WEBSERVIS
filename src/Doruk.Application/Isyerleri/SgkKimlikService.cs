@@ -1,8 +1,7 @@
-using System.Text.Json;
+using Doruk.Application.Denetim;
 using Doruk.Application.Kasa;
 using Doruk.Application.Kullanicilar;
 using Doruk.Application.Ortak;
-using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
@@ -42,7 +41,7 @@ public sealed record SgkKimlikGuncelle(
 /// SGK kimlik bilgisi kasası. Okuma (durum) SORGU, yazma ve silme ONAY yetkisi ister (kiracı yöneticisi tüm
 /// işyerlerinde yetkilidir). Şifre çözme yalnızca uygulama içinde, SGK bağlantısı sırasında yapılır (P6).
 /// </summary>
-public sealed class SgkKimlikService(IDorukDbContext db, ITenantContext tenant, IsyeriYetkiService yetki, IGizliVeriKoruyucu koruyucu, TimeProvider saat)
+public sealed class SgkKimlikService(IDorukDbContext db, ITenantContext tenant, IsyeriYetkiService yetki, IGizliVeriKoruyucu koruyucu, DenetimKaydedici denetim, TimeProvider saat)
 {
     public const int SifreMaxLength = 128;
     public const int EkKullaniciKoduMaxLength = 50;
@@ -100,11 +99,13 @@ public sealed class SgkKimlikService(IDorukDbContext db, ITenantContext tenant, 
     /// <summary>Şifreli alanın bağlamı: firma + işyeri + alan. Kayıt başka işyerine veya alana kopyalanırsa çözülemez.</summary>
     public static string Baglam(Guid isyeriId, SgkKimlikAlani alan) => $"isyeri/{isyeriId:N}/sgk/{alan}";
 
-    private void Denetle(Guid tenantId, string islem, Guid isyeriId, IEnumerable<SgkKimlikAlani> alanlar)
-    {
-        var ayrinti = JsonSerializer.Serialize(new { alanlar = alanlar.Select(a => a.ToString()).ToArray() });
-        db.DenetimKayitlari.Add(new DenetimKaydi(tenantId, tenant.KullaniciId, islem, "isyeri", isyeriId.ToString(), ayrinti, saat.GetUtcNow()));
-    }
+    private void Denetle(Guid tenantId, string islem, Guid isyeriId, IEnumerable<SgkKimlikAlani> alanlar) =>
+        denetim.Ekle(new DenetimOlayi(islem, "isyeri", isyeriId.ToString())
+        {
+            KiraciId = tenantId,
+            IsyeriId = isyeriId,
+            Ayrinti = new { alanlar = alanlar.Select(a => a.ToString()).ToArray() },
+        });
 
     private static List<(SgkKimlikAlani Alan, string Deger)> Dogrula(SgkKimlikGuncelle i)
     {
