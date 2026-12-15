@@ -9,7 +9,7 @@ COPY src/ src/
 RUN dotnet restore src/Doruk.Api/Doruk.Api.csproj
 RUN dotnet publish src/Doruk.Api/Doruk.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_gcServer=0
