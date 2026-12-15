@@ -80,6 +80,12 @@ New-Item -ItemType Directory -Force -Path $Hedef, $gizliKlasor, (Join-Path $Hede
 YalnizYoneticiler $gizliKlasor
 
 # Önceki kurulumun parolaları (yeniden çalıştırmada korunur).
+if (Test-Path $ayarDosyasi) {
+    # Önceki sürümün bozuk izinle bıraktığı dosya okunabilir hâle getirilir.
+    & takeown /f $ayarDosyasi /a | Out-Null
+    & icacls $ayarDosyasi /reset | Out-Null
+    YalnizYoneticiler $ayarDosyasi
+}
 $ayar = if (Test-Path $ayarDosyasi) { Get-Content $ayarDosyasi -Raw | ConvertFrom-Json } else { $null }
 $ilkKurulum = $null -eq $ayar
 if ($ilkKurulum) {
