@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Doruk.Api.Guvenlik;
+using Doruk.Infrastructure.Kimlik;
 
 namespace Doruk.IntegrationTests;
 

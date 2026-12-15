@@ -1,5 +1,6 @@
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
+using Doruk.Domain.Kullanicilar;
 using Microsoft.EntityFrameworkCore;
 
 namespace Doruk.Application.Ortak;
@@ -12,6 +13,8 @@ public interface IDorukDbContext
     DbSet<Company> Companies { get; }
 
     DbSet<Workplace> Workplaces { get; }
+
+    DbSet<IsyeriYetkisi> IsyeriYetkileri { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

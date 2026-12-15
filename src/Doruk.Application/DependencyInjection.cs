@@ -1,5 +1,6 @@
 using Doruk.Application.Isyerleri;
 using Doruk.Application.Kiracilar;
+using Doruk.Application.Kullanicilar;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Doruk.Application;
@@ -11,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<KiraciService>();
         services.AddScoped<SirketService>();
         services.AddScoped<IsyeriService>();
+        services.AddScoped<IsyeriYetkiService>();
         return services;
     }
 }

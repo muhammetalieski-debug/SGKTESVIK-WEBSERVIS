@@ -29,6 +29,7 @@ public sealed class DorukApiFactory(PostgresFixture pg) : WebApplicationFactory<
     public HttpClient Istemci(Guid? tenant, params string[] roller)
     {
         var c = CreateClient();
+        c.DefaultRequestHeaders.Add(Doruk.Api.Guvenlik.CsrfKorumasiMiddleware.Baslik, "1");
         if (roller.Length > 0)
         {
             c.DefaultRequestHeaders.Add(TestAuthHandler.RolBaslik, string.Join(',', roller));

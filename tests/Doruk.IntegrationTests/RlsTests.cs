@@ -13,6 +13,8 @@ public sealed class RlsTests(PostgresFixture pg) : IAsyncLifetime
     private readonly Guid _b = Guid.CreateVersion7();
     private readonly Guid _aSirket = Guid.CreateVersion7();
     private readonly Guid _bSirket = Guid.CreateVersion7();
+    private readonly Guid _aKullanici = Guid.CreateVersion7();
+    private readonly Guid _bKullanici = Guid.CreateVersion7();
 
     public async Task InitializeAsync()
     {
@@ -22,11 +24,17 @@ public sealed class RlsTests(PostgresFixture pg) : IAsyncLifetime
         await using var cmd = new NpgsqlCommand("""
             INSERT INTO tenants (id, ad, tip, aktif, olusturma_zamani) VALUES (@a, 'RLS A', 2, true, now()), (@b, 'RLS B', 2, true, now());
             INSERT INTO companies (id, tenant_id, unvan, vergi_no) VALUES (@as, @a, 'A Ltd', '1111111111'), (@bs, @b, 'B Ltd', '1111111111');
+            INSERT INTO users (id, tenant_id, ad_soyad, aktif, parola_degistirmeli, olusturma_zamani, email_confirmed,
+                               phone_number_confirmed, two_factor_enabled, lockout_enabled, access_failed_count)
+            VALUES (@ak, @a, 'Test A', true, false, now(), false, false, false, true, 0),
+                   (@bk, @b, 'Test B', true, false, now(), false, false, false, true, 0);
             """, conn);
         cmd.Parameters.AddWithValue("a", _a);
         cmd.Parameters.AddWithValue("b", _b);
         cmd.Parameters.AddWithValue("as", _aSirket);
         cmd.Parameters.AddWithValue("bs", _bSirket);
+        cmd.Parameters.AddWithValue("ak", _aKullanici);
+        cmd.Parameters.AddWithValue("bk", _bKullanici);
         await cmd.ExecuteNonQueryAsync();
     }
 
@@ -118,6 +126,51 @@ public sealed class RlsTests(PostgresFixture pg) : IAsyncLifetime
 
         var ex = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
         Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, ex.SqlState);
+    }
+
+    [Fact]
+    public async Task Baska_kiracinin_kullanicilari_gorunmez_ve_guncellenemez()
+    {
+        await using var conn = await AppBaglan(_a);
+
+        var idler = await Liste(conn, "SELECT id FROM users WHERE id = ANY(@ids)", _aKullanici, _bKullanici);
+        Assert.Equal([_aKullanici], idler);
+
+        await using var cmd = new NpgsqlCommand("UPDATE users SET aktif = false WHERE id = @bk", conn);
+        cmd.Parameters.AddWithValue("bk", _bKullanici);
+        Assert.Equal(0, await cmd.ExecuteNonQueryAsync());
+    }
+
+    [Fact]
+    public async Task Baska_kiracinin_kullanicisina_rol_atanamaz()
+    {
+        await using var conn = await AppBaglan(_a);
+        await using var cmd = new NpgsqlCommand(
+            "INSERT INTO user_roles (user_id, role_id) SELECT @bk, id FROM roles WHERE normalized_name = 'UZMAN'", conn);
+        cmd.Parameters.AddWithValue("bk", _bKullanici);
+
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState);
+    }
+
+    [Fact]
+    public async Task Super_yonetici_olmayan_super_yonetici_rolu_veremez()
+    {
+        await using var conn = await AppBaglan(_a);
+        await using var cmd = new NpgsqlCommand(
+            "INSERT INTO user_roles (user_id, role_id) SELECT @ak, id FROM roles WHERE normalized_name = 'SUPERYONETICI'", conn);
+        cmd.Parameters.AddWithValue("ak", _aKullanici);
+
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState);
+    }
+
+    [Fact]
+    public async Task Kiraci_atanmamissa_kullanici_gorunmez()
+    {
+        await using var conn = await AppBaglan(null);
+
+        Assert.Equal(0L, await Sayi(conn, "SELECT count(*) FROM users"));
     }
 
     private async Task<NpgsqlConnection> AppBaglan(Guid? tenant)

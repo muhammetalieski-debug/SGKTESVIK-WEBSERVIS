@@ -26,6 +26,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddScoped<ITenantContext, SistemTenantContext>();
+        services.AddScoped<Kimlik.OzelKapsam>();
         var healthChecks = services.AddHealthChecks();
 
         var connectionString = configuration.GetConnectionString("Doruk");
@@ -43,9 +44,10 @@ public static class DependencyInjection
         }
         else
         {
-            // Veritabanısız çalışmada veri gerektiren uç çağrılırsa açık bir hata verilir.
-            services.AddScoped<IDorukDbContext>(_ =>
-                throw new InvalidOperationException("Veritabanı yapılandırılmamış: ConnectionStrings:Doruk tanımlayın."));
+            // Veritabanısız çalışma (geliştirme, barındırma testleri): servisler kurulabilir, veri gerektiren uçlar
+            // bağlantı hatası verir. Sağlık kontrolü veritabanını denetlemez.
+            services.AddDbContext<DorukDbContext>(options => Yapilandir(options, "Host=veritabani-yapilandirilmamis.invalid"));
+            services.AddScoped<IDorukDbContext>(sp => sp.GetRequiredService<DorukDbContext>());
         }
 
         return services;

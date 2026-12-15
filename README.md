@@ -10,7 +10,7 @@ Bu depoda ayrıca bağımsız bir Python uygulaması olan **Teşvik Bulucu** da 
 
 - Faz 1 / P1: çözüm iskeleti, sağlık uç noktası, Docker Compose, IIS yayın profili ve CI.
 - Faz 1 / P2: Kiracı → Şirket → İşyeri yapısı, 26 haneli sicil no ayrıştırma, EF Core migration'ları, uygulama filtresi + PostgreSQL RLS ile kiracı izolasyonu.
-- Kimlik doğrulama Faz 1 / P3'te gelecek; o zamana kadar korumalı uçlar 401 döner.
+- Faz 1 / P3: Kullanıcı girişi (çerez oturumu, CSRF başlığı, TOTP iki aşamalı doğrulama, parola politikası, hesap kilitleme), roller (SuperYonetici, KiraciYoneticisi, Uzman, Onaylayici, Goruntuleyici), işyeri bazlı SORGU/YAZMA/ONAY yetkileri ve kullanıcı yönetimi API'si. Kullanıcı tabloları da RLS ile kiracıya bağlıdır.
 
 ## Yapı
 

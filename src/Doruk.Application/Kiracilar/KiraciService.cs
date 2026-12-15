@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Doruk.Application.Kiracilar;
 
-public sealed record KiraciDto(Guid Id, string Ad, TenantType Tip, bool Aktif, DateTimeOffset OlusturmaZamani, uint Surum);
+public sealed record KiraciDto(Guid Id, string Ad, TenantType Tip, bool Aktif, bool TotpZorunlu, DateTimeOffset OlusturmaZamani, uint Surum);
 
-public sealed record KiraciOlustur(string Ad, TenantType Tip);
+public sealed record KiraciOlustur(string Ad, TenantType Tip, bool TotpZorunlu = false);
 
-public sealed record KiraciGuncelle(string Ad, TenantType Tip, bool Aktif, uint Surum);
+public sealed record KiraciGuncelle(string Ad, TenantType Tip, bool Aktif, bool TotpZorunlu, uint Surum);
 
 /// <summary>Kiracı yönetimi. Kiracı oluşturma ve değiştirme yalnızca süper yöneticiye açıktır (API politikası).</summary>
 public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
@@ -19,7 +19,7 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
         var sorgu = Gorunur().OrderBy(t => t.Ad);
         var toplam = await sorgu.CountAsync(ct).ConfigureAwait(false);
         var kayitlar = await sorgu.Skip(istek.Atla).Take(istek.GecerliBoyut)
-            .Select(t => new KiraciDto(t.Id, t.Ad, t.Tip, t.Aktif, t.OlusturmaZamani, t.Surum))
+            .Select(t => new KiraciDto(t.Id, t.Ad, t.Tip, t.Aktif, t.TotpZorunlu, t.OlusturmaZamani, t.Surum))
             .ToListAsync(ct).ConfigureAwait(false);
         return new Sayfa<KiraciDto>(kayitlar, toplam, istek.GecerliSayfa, istek.GecerliBoyut);
     }
@@ -34,6 +34,7 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
     {
         ArgumentNullException.ThrowIfNull(komut);
         var t = new Tenant(komut.Ad, komut.Tip);
+        t.TotpZorunluAyarla(komut.TotpZorunlu);
         db.Tenants.Add(t);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return Dto(t);
@@ -45,6 +46,7 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
         var t = await Bul(id, ct).ConfigureAwait(false);
         SurumKontrolu.Dogrula(t.Surum, komut.Surum);
         t.Guncelle(komut.Ad, komut.Tip, komut.Aktif);
+        t.TotpZorunluAyarla(komut.TotpZorunlu);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return Dto(t);
     }
@@ -57,5 +59,5 @@ public sealed class KiraciService(IDorukDbContext db, ITenantContext tenant)
         await Gorunur().FirstOrDefaultAsync(t => t.Id == id, ct).ConfigureAwait(false)
         ?? throw new NotFoundException("Kiracı bulunamadı.");
 
-    private static KiraciDto Dto(Tenant t) => new(t.Id, t.Ad, t.Tip, t.Aktif, t.OlusturmaZamani, t.Surum);
+    private static KiraciDto Dto(Tenant t) => new(t.Id, t.Ad, t.Tip, t.Aktif, t.TotpZorunlu, t.OlusturmaZamani, t.Surum);
 }
