@@ -1,7 +1,9 @@
+using Doruk.Domain.Bildirimler;
 using Doruk.Domain.Denetim;
 using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
+using Doruk.Domain.Sgk;
 using Microsoft.EntityFrameworkCore;
 
 namespace Doruk.Application.Ortak;
@@ -20,6 +22,13 @@ public interface IDorukDbContext
     DbSet<IsyeriSgkKimligi> IsyeriSgkKimlikleri { get; }
 
     DbSet<DenetimKaydi> DenetimKayitlari { get; }
+
+    DbSet<SgkBaglantiDurumu> SgkBaglantiDurumlari { get; }
+
+    /// <summary>Firmalar arası ortak hata kodu sözlüğü (salt okunur; yeni kod <c>ISgkHataKodlari</c> ile eklenir).</summary>
+    DbSet<SgkHataKodu> SgkHataKodlari { get; }
+
+    DbSet<Bildirim> Bildirimler { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -100,9 +100,10 @@ public static partial class LogMaskeleyici
     [GeneratedRegex(@"\bdk1:[A-Za-z0-9+/=_-]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex DorukSifreli();
 
-    // <sifre>..</sifre>, <ns:isyeriSifre>..</ns:isyeriSifre>, <tcKimlikNo>..</tcKimlikNo>, <kullaniciAdi>..</kullaniciAdi>
+    // <sifre>..</sifre>, <ns:isyeriSifre>..</ns:isyeriSifre>, <tcKimlikNo>..</tcKimlikNo>, <kullaniciAdi>..</kullaniciAdi>,
+    // <wsToken>..</wsToken> (Vizite oturum anahtarı)
     [GeneratedRegex(
-        @"<(?<ad>(?:[A-Za-z_][\w.-]*:)?[\w.-]*(?:[sS]ifre|[pP]arola|[pP]assword|[tT][cC][kK]imlik[nN]o|[tT][cC][nN]o|[tT][cC][kK][nN]|[kK]ullanici[aA]di|[uU]ser[nN]ame)[\w.-]*)(?:\s[^>]*)?>[^<]*</\k<ad>>",
+        @"<(?<ad>(?:[A-Za-z_][\w.-]*:)?[\w.-]*(?:[sS]ifre|[pP]arola|[pP]assword|[tT][cC][kK]imlik[nN]o|[tT][cC][nN]o|[tT][cC][kK][nN]|[kK]ullanici[aA]di|[uU]ser[nN]ame|[tT]oken)[\w.-]*)(?:\s[^>]*)?>[^<]*</\k<ad>>",
         RegexOptions.CultureInvariant,
         matchTimeoutMilliseconds: 200)]
     private static partial Regex XmlOgesi();

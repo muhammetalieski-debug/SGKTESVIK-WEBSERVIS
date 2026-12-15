@@ -29,3 +29,13 @@ public sealed class ForbiddenException : Exception
 
     public ForbiddenException(string message, Exception innerException) : base(message, innerException) { }
 }
+
+/// <summary>Aynı işlem çok sık tekrarlandı; istemci bir süre beklemeli (HTTP 429).</summary>
+public sealed class CokSikIstekException : Exception
+{
+    public CokSikIstekException(string message) : base(message) { }
+
+    public CokSikIstekException() { }
+
+    public CokSikIstekException(string message, Exception innerException) : base(message, innerException) { }
+}

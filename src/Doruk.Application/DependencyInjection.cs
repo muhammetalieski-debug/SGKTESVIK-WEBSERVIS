@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<SgkKimlikService>();
         services.AddScoped<Denetim.DenetimKaydedici>();
         services.AddScoped<Denetim.DenetimService>();
+        services.AddScoped<Sgk.BaglantiTestiService>();
+        services.AddScoped<Bildirimler.BildirimService>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }
