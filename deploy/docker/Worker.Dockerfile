@@ -9,7 +9,7 @@ COPY src/ src/
 RUN dotnet restore src/Doruk.Worker/Doruk.Worker.csproj
 RUN dotnet publish src/Doruk.Worker/Doruk.Worker.csproj -c Release -o /app --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/runtime:11.0 AS final
 WORKDIR /app
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_gcServer=0
