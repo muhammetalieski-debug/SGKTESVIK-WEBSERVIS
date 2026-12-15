@@ -46,6 +46,7 @@ public static class SgkHttp
         }
 
         services.AddScoped<Application.Sgk.ISgkBaglantiIstemcisi, ViziteBaglantiIstemcisi>();
+        services.AddScoped<Application.Vizite.ISgkViziteOkuyucu, ViziteRaporOkuyucu>();
         return services;
     }
 

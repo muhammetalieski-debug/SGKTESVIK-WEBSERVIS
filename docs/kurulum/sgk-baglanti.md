@@ -73,4 +73,22 @@ powershell -ExecutionPolicy Bypass -File .\deploy\araclar\vizite-giris-denemesi.
 
 Hatalı denemeler SGK hesabını kilitleyebilir: arka arkaya ikiden fazla denemeyin.
 
+## Toplu Vizite rapor sorgusu (yalnızca okuma)
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/v1/vizite/sorgular` | `{ "isyeriIdleri": [...] }` veya `{}` (SORGU yetkisi olan ve kullanıcı kodu, ek kod, işyeri şifresi tanımlı tüm işyerleri). Aynı anda bir toplu sorgu. |
+| `GET /api/v1/vizite/sorgular/son`, `/{id}` | İlerleme ve işyeri işyeri sonuç (başarılı / hatalı şifre / SGK hatası, rapor sayısı). |
+| `GET /api/v1/vizite/raporlar` | Okunan raporlar (`isyeriId`, `vaka`, `kontrolBitis`, `ara`); işbaşı kontrol tarihi yakın olan önce. |
+
+- Worker her 5 saniyede bekleyen sorguları yürütür; aynı anda en fazla `Vizite:EsZamanliIsyeri` (3) işyeri.
+  Her işyeri için `wsLogin` + `raporAramaTarihile` çağrılır, başka metot çağrılmaz (mimari test).
+- SGK her seferinde en fazla 100 açık rapor döndürür; sonrakiler için raporların SGK'da "okundu" kapatılması
+  gerekir. Bu YAZMA işlemi olduğundan yapılmaz; sınıra ulaşan işyeri sonuçta işaretlenir.
+- Rapor verisi sağlık verisidir: TC kimlik numarası ve ad soyad yalnızca şifreli saklanır, listede TC son iki
+  hanesiyle görünür; rapor yanıtının gövdesi çağrı loguna yazılmaz.
+- Hatalı şifre koruması bağlantı testiyle ortaktır.
+- Raporun hangi yanıt dizisinde döndüğü ve tarih biçimi canlı sorguya kadar **DOĞRULANMADI** (üç dizi ve yaygın
+  tarih biçimleri okunur).
+
 > İşveren Sistemi (kullanıcı destekli CAPTCHA) P6c'de eklenir.

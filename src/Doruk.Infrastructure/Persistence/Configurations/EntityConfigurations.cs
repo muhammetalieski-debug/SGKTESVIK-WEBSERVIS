@@ -4,6 +4,7 @@ using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Sgk;
+using Doruk.Domain.Vizite;
 using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -265,5 +266,79 @@ internal sealed class BildirimConfiguration : IEntityTypeConfiguration<Bildirim>
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Kullanici>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.TenantId, x.KullaniciId, x.OlusturmaZamani });
+    }
+}
+
+internal sealed class ViziteRaporuConfiguration : IEntityTypeConfiguration<ViziteRaporu>
+{
+    public void Configure(EntityTypeBuilder<ViziteRaporu> b)
+    {
+        b.ToTable("vizite_reports");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.MedulaRaporId).HasColumnName("medula_report_id").HasMaxLength(ViziteRaporu.KisaMetinMaxLength).IsRequired();
+        b.Property(x => x.RaporTakipNo).HasColumnName("report_tracking_no").HasMaxLength(ViziteRaporu.KisaMetinMaxLength);
+        b.Property(x => x.RaporSiraNo).HasColumnName("report_seq_no").HasMaxLength(ViziteRaporu.KisaMetinMaxLength);
+        b.Property(x => x.TcKimlikNo).HasColumnName("national_id_enc");
+        b.Property(x => x.TcSonHaneler).HasColumnName("national_id_last_digits").HasMaxLength(2).IsFixedLength();
+        b.Property(x => x.AdSoyad).HasColumnName("full_name_enc");
+        b.Property(x => x.Vaka).HasColumnName("case_type");
+        b.Property(x => x.VakaAdi).HasColumnName("case_name").HasMaxLength(ViziteRaporu.UzunMetinMaxLength);
+        b.Property(x => x.RaporDurumu).HasColumnName("report_status").HasMaxLength(ViziteRaporu.UzunMetinMaxLength);
+        b.Property(x => x.PoliklinikTarihi).HasColumnName("clinic_date");
+        b.Property(x => x.AyaktaBaslama).HasColumnName("outpatient_start");
+        b.Property(x => x.AyaktaBitis).HasColumnName("outpatient_end");
+        b.Property(x => x.YatarakBaslama).HasColumnName("inpatient_start");
+        b.Property(x => x.YatarakBitis).HasColumnName("inpatient_end");
+        b.Property(x => x.IsbasiKontrol).HasColumnName("return_check_date");
+        b.Property(x => x.IlkGorulme).HasColumnName("first_seen_at");
+        b.Property(x => x.SonGorulme).HasColumnName("last_seen_at");
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.TenantId, x.IsyeriId, x.MedulaRaporId }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.IsbasiKontrol });
+    }
+}
+
+internal sealed class ViziteSorgusuConfiguration : IEntityTypeConfiguration<ViziteSorgusu>
+{
+    public void Configure(EntityTypeBuilder<ViziteSorgusu> b)
+    {
+        b.ToTable("vizite_queries");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.BaslatanKullaniciId).HasColumnName("started_by");
+        b.Property(x => x.Durum).HasColumnName("status").HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Toplam).HasColumnName("total");
+        b.Property(x => x.OlusturmaZamani).HasColumnName("created_at");
+        b.Property(x => x.BaslamaZamani).HasColumnName("started_at");
+        b.Property(x => x.BitisZamani).HasColumnName("finished_at");
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TenantId, x.OlusturmaZamani });
+        b.HasIndex(x => x.Durum);
+    }
+}
+
+internal sealed class ViziteSorguSonucuConfiguration : IEntityTypeConfiguration<ViziteSorguSonucu>
+{
+    public void Configure(EntityTypeBuilder<ViziteSorguSonucu> b)
+    {
+        b.ToTable("vizite_query_results");
+        b.HasKey(x => new { x.SorguId, x.IsyeriId });
+        b.Ignore(x => x.SinirdaKaldi);
+        b.Property(x => x.SorguId).HasColumnName("query_id");
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Tamamlandi).HasColumnName("done");
+        b.Property(x => x.Sonuc).HasColumnName("result").HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.SgkHataKodu).HasColumnName("sgk_error_code").HasMaxLength(50);
+        b.Property(x => x.Mesaj).HasColumnName("message").HasMaxLength(500);
+        b.Property(x => x.RaporSayisi).HasColumnName("report_count");
+        b.Property(x => x.Zaman).HasColumnName("finished_at");
+        b.HasOne<ViziteSorgusu>().WithMany().HasForeignKey(x => x.SorguId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

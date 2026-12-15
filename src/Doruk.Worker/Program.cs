@@ -1,6 +1,7 @@
 using Doruk.Application;
 using Doruk.Infrastructure;
 using Doruk.Infrastructure.Loglama;
+using Doruk.Integration.Sgk;
 using Doruk.Worker;
 using Serilog;
 
@@ -19,11 +20,13 @@ try
 
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddDorukSgk(builder.Configuration);
     builder.Services.AddHostedService<HeartbeatService>();
     if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Doruk")))
     {
         builder.Services.AddSingleton<Doruk.Infrastructure.Denetim.GunlukBakim>();
         builder.Services.AddHostedService<BakimService>();
+        builder.Services.AddHostedService<ViziteSorguArkaPlan>();
     }
 
     await builder.Build().RunAsync().ConfigureAwait(false);
