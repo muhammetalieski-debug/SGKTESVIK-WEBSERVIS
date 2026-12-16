@@ -49,6 +49,30 @@ internal static class TesvikEndpoints
             .WithSummary("APHB / hizmet listesi satırlarını Excel/CSV'den alır (kullanıcının SGK'dan indirdiği veya bordrodan ürettiği dosya). "
                 + "kaydet=false önizler; kaydet=true hiçbir satırda hata yoksa kaydeder. İşyerinde YAZMA yetkisi ister. TC ve ad soyad şifreli saklanır.");
 
+        g.MapGet("/hizmet-listesi.xlsx", async (string baslangic, string bitis, Guid? sirketId, Guid? isyeriId, bool? altIsverenDahil,
+                HizmetListesiAktarmaService s, CancellationToken ct) =>
+            {
+                var f = new HizmetAktarmaFiltresi(baslangic, bitis, sirketId, isyeriId, altIsverenDahil ?? true);
+                var (ilk, son) = HizmetListesiAktarmaService.Aralik(f);
+                // Büyük dosyalar bellekte tutulmaz: geçici dosyaya yazılır, gönderildikten sonra silinir.
+                var yol = Path.Combine(Path.GetTempPath(), $"doruk-hizmet-{Guid.NewGuid():N}.xlsx");
+                var dosya = new FileStream(yol, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
+                try
+                {
+                    await s.XlsxAsync(f, dosya, ct).ConfigureAwait(false);
+                    dosya.Position = 0;
+                    return Results.File(dosya, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        $"hizmet-listesi-{ilk.Yil:0000}-{ilk.Ay:00}_{son.Yil:0000}-{son.Ay:00}.xlsx");
+                }
+                catch
+                {
+                    await dosya.DisposeAsync().ConfigureAwait(false);
+                    throw;
+                }
+            })
+            .WithSummary("Yüklenmiş hizmet listelerini dönem aralığıyla (ör. 2017/01–2026/11), alt işverenler dahil Excel'e aktarır: "
+                + "Bilgi, Özet (işyeri × dönem) ve Hizmet listesi sayfaları. SGK'ya bağlanmaz. Kişisel veri içerir; indirme denetim kaydına yazılır.");
+
         g.MapGet("/isyerleri/{id:guid}/profil", (Guid id, IsyeriProfilService s, CancellationToken ct) => s.GetirAsync(id, ct))
             .WithSummary("İşyerinin teşvik şartlarını etkileyen bilgileri (imalat, kamu, borç, tehlike sınıfı …). Boş alan 'bilinmiyor'.");
         g.MapPut("/isyerleri/{id:guid}/profil", (Guid id, IsyeriProfilGuncelle p, IsyeriProfilService s, CancellationToken ct) => s.GuncelleAsync(id, p, ct))

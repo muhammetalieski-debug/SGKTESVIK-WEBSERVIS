@@ -1,9 +1,11 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using Xunit.Abstractions;
 using static Doruk.IntegrationTests.KimlikYardim;
 
@@ -161,6 +163,63 @@ public sealed class TesvikAnalizTests(PostgresFixture pg, ITestOutputHelper cikt
     }
 
     [Fact]
+    public async Task Hizmet_listesi_donem_araligi_ve_taseron_secimiyle_excele_aktarilir()
+    {
+        var (_, yonetici) = await KiraciVeYonetici(F);
+        var ana = Sicil();
+        var taseron = ana[..23] + "001";
+        var isyerleri = $"Şirket Unvanı;Vergi No;İşyeri Sicil No;İşyeri Unvanı\nAna AŞ;{VergiNo()};{ana};Merkez\nTaşeron Ltd;{VergiNo()};{taseron};Şantiye (taşeron)\n";
+        Assert.True((await Yukle(yonetici, "/api/v1/ice-aktarma/isyerleri?kaydet=true", isyerleri, "isyerleri.csv")).IsSuccessStatusCode);
+
+        var r = new Random(5);
+        var sb = new StringBuilder(SentetikAphb.Baslik).AppendLine();
+        var dogum = new DateOnly(1990, 1, 1);
+        SentetikAphb.Yaz(sb, ana, [new(SentetikAphb.Tc(r), "Ana0", new DateOnly(2025, 1, 1), dogum, "K", false, false, "05510", 33030m),
+            new(SentetikAphb.Tc(r), "Ana1", new DateOnly(2025, 1, 1), dogum, "E", false, false, "00000", 40000m)], 2025, 11, 12);
+        SentetikAphb.Yaz(sb, ana, [new(SentetikAphb.Tc(r), "Ana2", new DateOnly(2025, 1, 1), dogum, "K", false, false, "05510", 33030m)], 2026, 1, 3);
+        SentetikAphb.Yaz(sb, taseron, [new(SentetikAphb.Tc(r), "Taseron0", new DateOnly(2025, 1, 1), dogum, "E", false, false, "05510", 33030m)], 2026, 1, 3);
+        var yukle = await Json(await Yukle(yonetici, "/api/v1/tesvik/aphb?kaydet=true", sb.ToString(), "hizmet.csv"));
+        Assert.True(yukle.GetProperty("kaydedildi").GetBoolean(), yukle.ToString());
+
+        // 2025/12 – 2026/02: ana işverende 2 kişi × 1 ay + 1 kişi × 2 ay, taşeronda 1 kişi × 2 ay.
+        var dahil = Sayfalar(await yonetici.GetByteArrayAsync(U("/api/v1/tesvik/hizmet-listesi.xlsx?baslangic=2025/12&bitis=2026/02")));
+        Assert.Equal(["Bilgi", "Özet", "Hizmet listesi"], dahil.Select(s => s.Ad));
+        var hizmet = dahil[2].Satirlar;
+        Assert.Equal("TC Kimlik No", hizmet[0][5]);
+        Assert.Equal(6, hizmet.Count - 1);
+        Assert.Contains(hizmet, s => s[6] == "Taseron0 Sentetik" && s[3] == "Evet");
+        Assert.All(hizmet.Skip(1), s => Assert.Equal(11, s[5].Length));
+        Assert.Equal(ana, hizmet[1][2]); // sicil sırasıyla: ana işveren önce
+        var ozet = dahil[1].Satirlar;
+        Assert.Contains(ozet, s => s[2] == ana && s[4] == "2025/12" && s[5] == "2" && s[6] == "60");
+
+        var haric = Sayfalar(await yonetici.GetByteArrayAsync(U("/api/v1/tesvik/hizmet-listesi.xlsx?baslangic=2025/12&bitis=2026/02&altIsverenDahil=false")));
+        Assert.Equal(4, haric[2].Satirlar.Count - 1);
+        Assert.DoesNotContain(haric[2].Satirlar, s => s[3] == "Evet");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await yonetici.GetAsync(U("/api/v1/tesvik/hizmet-listesi.xlsx?baslangic=2010/01&bitis=2026/11"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await yonetici.GetAsync(U("/api/v1/tesvik/hizmet-listesi.xlsx?baslangic=2026/05&bitis=2026/01"))).StatusCode);
+    }
+
+    /// <summary>xlsx'i bağımsız olarak (XML) okur: sayfa adları ve hücre metinleri.</summary>
+    private static List<(string Ad, List<string[]> Satirlar)> Sayfalar(byte[] xlsx)
+    {
+        XNamespace m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using var zip = new ZipArchive(new MemoryStream(xlsx), ZipArchiveMode.Read);
+        XDocument Oku(string ad)
+        {
+            using var a = zip.GetEntry(ad)!.Open();
+            return XDocument.Load(a);
+        }
+
+        var adlar = Oku("xl/workbook.xml").Descendants(m + "sheet").Select(s => (string)s.Attribute("name")!).ToList();
+        var sonuc = adlar.Select((ad, i) => (ad, Oku($"xl/worksheets/sheet{i + 1}.xml").Descendants(m + "row")
+            .Select(r => r.Elements(m + "c").Select(c => c.Element(m + "v")?.Value ?? string.Concat(c.Descendants(m + "t").Select(t => t.Value))).ToArray())
+            .ToList())).ToList();
+        return sonuc;
+    }
+
+    [Fact]
     public async Task Hatali_satir_varsa_hicbir_sey_kaydedilmez()
     {
         var (_, yonetici) = await KiraciVeYonetici(F);
@@ -238,11 +297,15 @@ public sealed class TesvikAnalizTests(PostgresFixture pg, ITestOutputHelper cikt
         sure.Restart();
         var csv = await yonetici.GetByteArrayAsync(U("/api/v1/tesvik/rapor.csv"));
         var csvSuresi = sure.Elapsed;
+        sure.Restart();
+        var xlsx = await yonetici.GetByteArrayAsync(U("/api/v1/tesvik/hizmet-listesi.xlsx?baslangic=2026/01&bitis=2026/12"));
+        var xlsxSuresi = sure.Elapsed;
 
         Assert.Equal(10_000, analiz.GetProperty("personelSayisi").GetInt32());
         Assert.Equal(10_000, rapor.GetProperty("toplam").GetInt32());
         cikti.WriteLine($"APHB satırı: {toplamSatir:N0}; içe aktarma: {iceAktarma.TotalSeconds:N1} sn");
         cikti.WriteLine($"Analiz (10.000 personel, 50 işyeri): {analizSuresi.TotalSeconds:N1} sn (motor ölçümü {analiz.GetProperty("sureMs").GetInt32():N0} ms)");
+        cikti.WriteLine($"Hizmet listesi Excel ({xlsx.Length / 1024:N0} KB, {toplamSatir:N0} satır): {xlsxSuresi.TotalSeconds:N1} sn");
         cikti.WriteLine($"Rapor ilk sayfa: {raporSuresi.TotalMilliseconds:N0} ms; CSV ({csv.Length / 1024:N0} KB): {csvSuresi.TotalSeconds:N1} sn");
         cikti.WriteLine($"Uygun (ilave kazançlı): {analiz.GetProperty("uygunSayisi").GetInt32():N0}; kontrol bekleyen: {analiz.GetProperty("kontrolBekleyen").GetInt32():N0}; " +
             $"kaçırılan: {analiz.GetProperty("kacirilanToplam").GetDecimal():N2} TL");

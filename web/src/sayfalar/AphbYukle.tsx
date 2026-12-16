@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { api, type AphbIceAktarmaSonucu } from '../api'
-import { donemMetni, sayi } from '../bicim'
+import { api, sorguDizesi, type AphbIceAktarmaSonucu, type Sayfa } from '../api'
+import { donemMetni, gecenDonem, sayi } from '../bicim'
 import { Hata, Kart } from '../ortak'
-import { hataMetni } from '../veri'
+import { hataMetni, useVeri } from '../veri'
 import { git } from '../yonlendirme'
 
 export default function AphbYukle() {
@@ -28,6 +28,7 @@ export default function AphbYukle() {
 
   return (
     <div className="dikey">
+      <ExceleAktar />
       <Kart baslik="Hizmet listesi yükleme (MUHSGK / e-Bildirge)">
         <ol className="adimlar">
           <li>
@@ -128,5 +129,60 @@ export default function AphbYukle() {
         </Kart>
       )}
     </div>
+  )
+}
+
+type SirketSecimi = { id: string; unvan: string }
+
+/** Yüklenmiş hizmet listelerini dönem aralığıyla Excel'e aktarır (SGK'ya bağlanmaz). */
+function ExceleAktar() {
+  const [baslangic, setBaslangic] = useState('2017/01')
+  const [bitis, setBitis] = useState(gecenDonem())
+  const [sirketId, setSirketId] = useState('')
+  const [taseron, setTaseron] = useState(true)
+  const sirketler = useVeri(() => api.get<Sayfa<SirketSecimi>>('/api/v1/sirketler?boyut=200'), [])
+  const gecerli = /^\d{4}\/\d{2}$/.test(baslangic) && /^\d{4}\/\d{2}$/.test(bitis) && baslangic <= bitis
+  const adres = `/api/v1/tesvik/hizmet-listesi.xlsx${sorguDizesi({ baslangic, bitis, sirketId, altIsverenDahil: taseron })}`
+
+  return (
+    <Kart baslik="Hizmet listesini Excel'e aktar">
+      <div className="izgara-form">
+        <label>
+          Başlangıç dönemi
+          <input value={baslangic} onChange={(e) => setBaslangic(e.target.value)} placeholder="2017/01" />
+        </label>
+        <label>
+          Bitiş dönemi
+          <input value={bitis} onChange={(e) => setBitis(e.target.value)} placeholder="2026/11" />
+        </label>
+        <label>
+          Şirket
+          <select value={sirketId} onChange={(e) => setSirketId(e.target.value)}>
+            <option value="">Tüm şirketler</option>
+            {sirketler.veri?.kayitlar.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.unvan}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="satir">
+          <input type="checkbox" checked={taseron} onChange={(e) => setTaseron(e.target.checked)} /> Alt işverenler (taşeronlar) dahil
+        </label>
+        {gecerli ? (
+          <a className="dugme" href={adres} download>
+            Excel'i indir
+          </a>
+        ) : (
+          <button disabled>Excel'i indir</button>
+        )}
+      </div>
+      {!gecerli && <p className="kucuk kotu-metin">Dönemleri YYYY/AA biçiminde girin; bitiş başlangıçtan önce olamaz.</p>}
+      <p className="kucuk soluk">
+        Dosyada Özet (işyeri × dönem: personel, gün, PEK) ve Hizmet listesi sayfaları olur; en fazla 15 yıl. Veriler sisteme yüklediğiniz hizmet
+        listelerinden alınır, SGK'dan canlı çekilmez. e-Bildirge V2'den toplu çekme ve tahakkuk bilgisi, bağlantı sizin bilgisayarınızda canlı
+        doğrulandıktan sonra eklenecek (DOĞRULANMADI). Dosya kişisel veri içerir.
+      </p>
+    </Kart>
   )
 }
