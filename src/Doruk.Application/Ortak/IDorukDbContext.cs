@@ -4,6 +4,7 @@ using Doruk.Domain.Isyerleri;
 using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Sgk;
+using Doruk.Domain.Tesvik;
 using Doruk.Domain.Vizite;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +37,24 @@ public interface IDorukDbContext
     DbSet<ViziteSorgusu> ViziteSorgulari { get; }
 
     DbSet<ViziteSorguSonucu> ViziteSorguSonuclari { get; }
+
+    /// <summary>Tarih bazlı mevzuat parametreleri (kiracıdan bağımsız).</summary>
+    DbSet<MevzuatParametresi> MevzuatParametreleri { get; }
+
+    /// <summary>Teşvik kataloğu (kiracıdan bağımsız).</summary>
+    DbSet<TesvikTanimiKaydi> TesvikTanimlari { get; }
+
+    DbSet<Personel> Personeller { get; }
+
+    DbSet<HizmetKaydi> HizmetKayitlari { get; }
+
+    DbSet<IsyeriTesvikProfili> IsyeriTesvikProfilleri { get; }
+
+    DbSet<TesvikAnalizi> TesvikAnalizleri { get; }
+
+    DbSet<TesvikAnalizSatiri> TesvikAnalizSatirlari { get; }
+
+    DbSet<TesvikAnalizIsyeri> TesvikAnalizIsyerleri { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -37,6 +37,24 @@ internal sealed class GizliVeriKoruyucu(VeriAnahtariDeposu depo) : IGizliVeriKor
         }
     }
 
+    public async Task<string> IndeksAsync(Guid tenantId, string baglam, string deger, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+        ArgumentNullException.ThrowIfNull(deger);
+        await depo.AktifAsync(tenantId, ct).ConfigureAwait(false); // ilk anahtar yoksa oluşturulur
+        var ilk = await depo.SurumAsync(tenantId, 1, ct).ConfigureAwait(false);
+        var anahtar = HKDF.DeriveKey(HashAlgorithmName.SHA256, ilk, 32, salt: tenantId.ToByteArray(), info: Encoding.UTF8.GetBytes("doruk-indeks-v1"));
+        try
+        {
+            var veri = Encoding.UTF8.GetBytes(baglam + "\0" + deger);
+            return Convert.ToHexStringLower(HMACSHA256.HashData(anahtar, veri));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(anahtar);
+        }
+    }
+
     /// <summary>Metin sütunlarında saklanan değerler için: <c>dk1:</c> + base64.</summary>
     public async Task<string> MetinSifreleAsync(Guid? tenantId, string baglam, string duzMetin, CancellationToken ct) =>
         GizliVeriBicimi.MetinOneki + Convert.ToBase64String(await SifreleAsync(tenantId, baglam, duzMetin, ct).ConfigureAwait(false));

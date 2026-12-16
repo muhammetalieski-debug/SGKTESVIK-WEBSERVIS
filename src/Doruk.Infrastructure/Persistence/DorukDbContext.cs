@@ -6,6 +6,7 @@ using Doruk.Domain.Kiracilar;
 using Doruk.Domain.Kullanicilar;
 using Doruk.Domain.Ortak;
 using Doruk.Domain.Sgk;
+using Doruk.Domain.Tesvik;
 using Doruk.Domain.Vizite;
 using Doruk.Infrastructure.Kasa;
 using Doruk.Infrastructure.Kimlik;
@@ -51,6 +52,22 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
 
     public DbSet<ViziteSorguSonucu> ViziteSorguSonuclari => Set<ViziteSorguSonucu>();
 
+    public DbSet<MevzuatParametresi> MevzuatParametreleri => Set<MevzuatParametresi>();
+
+    public DbSet<TesvikTanimiKaydi> TesvikTanimlari => Set<TesvikTanimiKaydi>();
+
+    public DbSet<Personel> Personeller => Set<Personel>();
+
+    public DbSet<HizmetKaydi> HizmetKayitlari => Set<HizmetKaydi>();
+
+    public DbSet<IsyeriTesvikProfili> IsyeriTesvikProfilleri => Set<IsyeriTesvikProfili>();
+
+    public DbSet<TesvikAnalizi> TesvikAnalizleri => Set<TesvikAnalizi>();
+
+    public DbSet<TesvikAnalizSatiri> TesvikAnalizSatirlari => Set<TesvikAnalizSatiri>();
+
+    public DbSet<TesvikAnalizIsyeri> TesvikAnalizIsyerleri => Set<TesvikAnalizIsyeri>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     internal DbSet<VeriAnahtari> VeriAnahtarlari => Set<VeriAnahtari>();
@@ -80,6 +97,12 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
         builder.Entity<ViziteRaporu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<ViziteSorgusu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<ViziteSorguSonucu>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<Personel>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<HizmetKaydi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<IsyeriTesvikProfili>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<TesvikAnalizi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<TesvikAnalizSatiri>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<TesvikAnalizIsyeri>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<SgkCagriKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<DenetimKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<Workplace>().HasQueryFilter(e =>
