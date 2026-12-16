@@ -435,36 +435,36 @@ public sealed class TesvikHesaplayici(ParametreTablosu parametreler, IReadOnlyLi
         switch (yontem)
         {
             case HesapYontemi.PuanIndirimi:
-            {
-                var puan = Puan();
-                return (Yuvarla(puan * pek), $"%{Yuzde(puan)} × PEK {Para(pek)}");
-            }
+                {
+                    var puan = Puan();
+                    return (Yuvarla(puan * pek), $"%{Yuzde(puan)} × PEK {Para(pek)}");
+                }
 
             case HesapYontemi.IsverenPayiTamami:
                 return (Yuvarla(isveren * pek), $"%{Yuzde(isveren)} (işveren MYÖ+GSS+KV) × PEK {Para(pek)}");
 
             case HesapYontemi.IsverenPayiAltSinirPuanGercek:
-            {
-                var puan = Puan();
-                return (Yuvarla((puan * pek) + ((isveren - puan) * altPek)),
-                    $"%{Yuzde(puan)} × PEK {Para(pek)} + %{Yuzde(isveren - puan)} × alt sınır {Para(altPek)}");
-            }
+                {
+                    var puan = Puan();
+                    return (Yuvarla((puan * pek) + ((isveren - puan) * altPek)),
+                        $"%{Yuzde(puan)} × PEK {Para(pek)} + %{Yuzde(isveren - puan)} × alt sınır {Para(altPek)}");
+                }
 
             case HesapYontemi.IsverenPayiYarisi:
-            {
-                var puan = Puan();
-                return (Yuvarla((puan * pek) + ((isveren - puan) / 2m * pek)),
-                    $"%{Yuzde(puan)} × PEK + %{Yuzde((isveren - puan) / 2m)} (kalan işveren payının yarısı) × PEK {Para(pek)}");
-            }
+                {
+                    var puan = Puan();
+                    return (Yuvarla((puan * pek) + ((isveren - puan) / 2m * pek)),
+                        $"%{Yuzde(puan)} × PEK + %{Yuzde((isveren - puan) / 2m)} (kalan işveren payının yarısı) × PEK {Para(pek)}");
+                }
 
             case HesapYontemi.TumPrimlerAltSinir:
-            {
-                var tum = isveren + Oran(ParametreAnahtari.IsverenIssizlik, tarih, notlar)
-                    + Oran(ParametreAnahtari.SigortaliMyo, tarih, notlar)
-                    + Oran(ParametreAnahtari.SigortaliGss, tarih, notlar)
-                    + Oran(ParametreAnahtari.SigortaliIssizlik, tarih, notlar);
-                return (Yuvarla(tum * altPek), $"%{Yuzde(tum)} (sigortalı+işveren+işsizlik) × alt sınır {Para(altPek)}");
-            }
+                {
+                    var tum = isveren + Oran(ParametreAnahtari.IsverenIssizlik, tarih, notlar)
+                        + Oran(ParametreAnahtari.SigortaliMyo, tarih, notlar)
+                        + Oran(ParametreAnahtari.SigortaliGss, tarih, notlar)
+                        + Oran(ParametreAnahtari.SigortaliIssizlik, tarih, notlar);
+                    return (Yuvarla(tum * altPek), $"%{Yuzde(tum)} (sigortalı+işveren+işsizlik) × alt sınır {Para(altPek)}");
+                }
 
             case HesapYontemi.IsverenPayiAltSinir:
                 return (Yuvarla(isveren * altPek), $"%{Yuzde(isveren)} × alt sınır {Para(altPek)}");
