@@ -28,13 +28,13 @@ export default function AphbYukle() {
 
   return (
     <div className="dikey">
-      <Kart baslik="APHB / hizmet listesi yükleme">
+      <Kart baslik="Hizmet listesi yükleme (MUHSGK / e-Bildirge)">
         <ol className="adimlar">
           <li>
             <a href="/api/v1/tesvik/aphb/sablon" download>
               Şablonu indirin
             </a>{' '}
-            veya bordro programınızın / e-Bildirge'den indirdiğiniz hizmet listesini kullanın. Sütunlar başlık adından tanınır (İşyeri Sicil
+            veya bordro programınızın Muhtasar ve Prim Hizmet Beyannamesi (MUHSGK) için ürettiği hizmet listesini ya da e-Bildirge V2'den aldığınız listeyi kullanın. Sütunlar başlık adından tanınır (İşyeri Sicil
             No, Dönem, TC Kimlik No, Ad, Soyad, Belge Türü, Kanun No, Prim Günü, PEK, İşe Giriş …).
           </li>
           <li>
@@ -44,7 +44,7 @@ export default function AphbYukle() {
           <li>Önizlemede hata yoksa Kaydet'e basın. TC kimlik no ve ad soyad şifrelenerek saklanır; dosyanın kendisi saklanmaz.</li>
         </ol>
         <p className="uyari-kutu bilgi kucuk">
-          SGK e-Bildirge dosya biçimi canlı olarak doğrulanmadı. Sütun adı tanınmazsa önizleme hangi başlığın eksik olduğunu yazar; başlığı
+          e-Bildirge V2 ve bordro programlarının dışa aktarma biçimleri DOĞRULANMADI. Sütun adı tanınmazsa önizleme hangi başlığın eksik olduğunu yazar; başlığı
           şablondaki adla değiştirip yeniden yükleyin.
         </p>
         <div className="yatay">

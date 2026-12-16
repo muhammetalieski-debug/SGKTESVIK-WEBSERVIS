@@ -132,7 +132,7 @@ export default function Tesvik({ parametreler }: { parametreler: URLSearchParams
       )}
 
       <p className="kucuk soluk">
-        Sonuçlar sisteme yüklediğiniz APHB / hizmet listesi verisinden hesaplanır; SGK'ya bağlanılmaz, bildirim yapılmaz. Belgelerin süresinde
+        Sonuçlar sisteme yüklediğiniz hizmet listesi (MUHSGK) verisinden hesaplanır; SGK'ya bağlanılmaz, bildirim yapılmaz. Belgelerin süresinde
         verildiği ve primlerin süresinde ödendiği varsayılır (SGK'dan sorgulanamıyor).
       </p>
 
@@ -166,7 +166,7 @@ function AnalizKarti({ analiz, yukleniyor, hata, tamam }: { analiz: TesvikAnaliz
       baslik="Teşvik analizi"
       sag={
         <button className="ikincil" onClick={() => git('aphb')}>
-          APHB / hizmet listesi yükle
+          Hizmet listesi yükle
         </button>
       }
     >
@@ -178,13 +178,13 @@ function AnalizKarti({ analiz, yukleniyor, hata, tamam }: { analiz: TesvikAnaliz
         <button type="submit" disabled={bekle}>
           {bekle ? 'Hesaplanıyor…' : 'Analizi çalıştır'}
         </button>
-        <span className="kucuk soluk">Seçilen dönemin APHB verisi yüklenmiş olmalı; ortalama için önceki 6 ay da gerekir.</span>
+        <span className="kucuk soluk">Seçilen dönemin hizmet listesi yüklenmiş olmalı; ortalama için önceki 6 ay da gerekir.</span>
       </form>
       <Hata mesaj={hata ?? calismaHatasi} />
       {yukleniyor && analiz === undefined ? (
         <Yukleniyor />
       ) : !analiz ? (
-        <Bos>Henüz analiz yapılmadı. Önce APHB / hizmet listesi dosyasını yükleyin, sonra dönemi seçip analizi çalıştırın.</Bos>
+        <Bos>Henüz analiz yapılmadı. Önce hizmet listesi (MUHSGK) dosyasını yükleyin, sonra dönemi seçip analizi çalıştırın.</Bos>
       ) : (
         <>
           <p className="kucuk soluk">

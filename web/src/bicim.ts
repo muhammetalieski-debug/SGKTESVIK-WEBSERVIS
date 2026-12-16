@@ -76,7 +76,7 @@ export const dogrulamaTonu = (d: string): Ton => (d === 'Dogrulandi' ? 'iyi' : d
 /** "202612" veya "2026/12" → "2026/12". */
 export const donemMetni = (d: string) => (/^\d{6}$/.test(d) ? `${d.slice(0, 4)}/${d.slice(4)}` : d)
 
-/** Geçen ayı "YYYY/AA" olarak verir (APHB çoğunlukla bir önceki ay için hazırlanır). */
+/** Geçen ayı "YYYY/AA" olarak verir (hizmet bildirimi çoğunlukla bir önceki ay için hazırlanır). */
 export function gecenDonem() {
   const d = new Date()
   d.setDate(1)

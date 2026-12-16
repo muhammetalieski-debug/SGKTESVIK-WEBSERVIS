@@ -187,8 +187,8 @@ function TesvikKarti() {
       <Hata mesaj={hata} />
       {a === null && (
         <>
-          <Bos>Henüz teşvik analizi yapılmadı. APHB / hizmet listesini yükleyip analizi çalıştırın.</Bos>
-          <button onClick={() => git('aphb')}>APHB yükle</button>
+          <Bos>Henüz teşvik analizi yapılmadı. Hizmet listesini (MUHSGK) yükleyip analizi çalıştırın.</Bos>
+          <button onClick={() => git('aphb')}>Hizmet listesi yükle</button>
         </>
       )}
       {a && (
@@ -212,7 +212,7 @@ function TesvikKarti() {
         </div>
       )}
       <p className="kucuk soluk" style={{ marginTop: '0.75rem' }}>
-        Yüklenen APHB verisinden hesaplanır (SGK'dan canlı sorgu değil). {a && `Son analiz ${zaman(a.zaman)}.`} {UYARI_METNI}
+        Yüklenen hizmet listesinden hesaplanır (SGK'dan canlı sorgu değil). {a && `Son analiz ${zaman(a.zaman)}.`} {UYARI_METNI}
       </p>
     </Kart>
   )
