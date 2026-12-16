@@ -15,20 +15,25 @@ public static class TabloOkuyucu
 {
     public const int AzamiSatir = 5000;
 
-    public static IReadOnlyList<string[]> Oku(Stream akis, string dosyaAdi)
+    /// <summary>APHB / hizmet listesi gibi büyük dosyalar için üst sınır.</summary>
+    public const int BuyukDosyaAzamiSatir = 250_000;
+
+    public static IReadOnlyList<string[]> Oku(Stream akis, string dosyaAdi) => Oku(akis, dosyaAdi, AzamiSatir);
+
+    public static IReadOnlyList<string[]> Oku(Stream akis, string dosyaAdi, int azamiSatir)
     {
         ArgumentNullException.ThrowIfNull(akis);
         ArgumentNullException.ThrowIfNull(dosyaAdi);
         var uzanti = Path.GetExtension(dosyaAdi).ToUpperInvariant();
         var satirlar = uzanti switch
         {
-            ".XLSX" => Xlsx(akis),
+            ".XLSX" => Xlsx(akis, azamiSatir),
             ".CSV" or ".TXT" => Csv(akis),
             _ => throw new DomainException("Dosya .xlsx veya .csv olmalıdır."),
         };
-        if (satirlar.Count > AzamiSatir + 1)
+        if (satirlar.Count > azamiSatir + 1)
         {
-            throw new DomainException($"Dosyada en fazla {AzamiSatir} satır olabilir.");
+            throw new DomainException($"Dosyada en fazla {azamiSatir:N0} satır olabilir.");
         }
 
         return satirlar.Where(s => s.Any(h => !string.IsNullOrWhiteSpace(h))).ToList();
@@ -94,7 +99,7 @@ public static class TabloOkuyucu
         return satirlar;
     }
 
-    private static List<string[]> Xlsx(Stream akis)
+    private static List<string[]> Xlsx(Stream akis, int azamiSatir)
     {
         try
         {
@@ -140,7 +145,7 @@ public static class TabloOkuyucu
                     hucreler[sutun] = deger;
                 }
 
-                if (satirlar.Count > AzamiSatir + 1)
+                if (satirlar.Count > azamiSatir + 1)
                 {
                     break;
                 }

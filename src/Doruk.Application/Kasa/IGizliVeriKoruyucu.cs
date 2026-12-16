@@ -13,6 +13,12 @@ public interface IGizliVeriKoruyucu
     Task<byte[]> SifreleAsync(Guid? tenantId, string baglam, string duzMetin, CancellationToken ct);
 
     Task<string> CozAsync(Guid? tenantId, string baglam, byte[] sifreli, CancellationToken ct);
+
+    /// <summary>
+    /// Eşleştirme için tek yönlü, deterministik indeks (HMAC-SHA256, 64 hex karakter). Anahtar, firmanın ilk veri
+    /// anahtarından türetilir; anahtar yenilemede değişmez. Değerin kendisi indeksten geri elde edilemez.
+    /// </summary>
+    Task<string> IndeksAsync(Guid tenantId, string baglam, string deger, CancellationToken ct);
 }
 
 /// <summary>Şifreli veri çözülemedi (yanlış bağlam, bozulmuş veri veya erişilemeyen anahtar). Mesaj veri içermez.</summary>

@@ -1,14 +1,14 @@
-import { api, type PanelOzeti, type SayimSatiri } from '../api'
-import { UYARI_METNI, sayi, zaman } from '../bicim'
+import { api, type PanelOzeti, type SayimSatiri, type TesvikAnalizOzeti } from '../api'
+import { UYARI_METNI, donemMetni, sayi, tl, zaman } from '../bicim'
 import { Bos, Hata, Kart, Rozet, Yukleniyor } from '../ortak'
 import { useVeri } from '../veri'
 import { git } from '../yonlendirme'
 
-function Gosterge({ etiket, deger, alt, ton, hedef }: { etiket: string; deger: number; alt?: string; ton?: string; hedef?: string }) {
+function Gosterge({ etiket, deger, metin, alt, ton, hedef }: { etiket: string; deger?: number; metin?: string; alt?: string; ton?: string; hedef?: string }) {
   const icerik = (
     <>
       <span className="gosterge-etiket">{etiket}</span>
-      <strong className={`gosterge-deger ${ton ?? ''}`}>{sayi(deger)}</strong>
+      <strong className={`gosterge-deger ${ton ?? ''}`}>{metin ?? sayi(deger ?? 0)}</strong>
       {alt && <span className="gosterge-alt">{alt}</span>}
     </>
   )
@@ -164,17 +164,56 @@ export default function Panel() {
         </Kart>
       </div>
 
-      <Kart baslik="Teşvikler" className="yer-tutucu">
-        <p>
-          Teşvik ön değerlendirmesi (İşveren Sistemi bağlantısıyla) sonraki sürümde bu alanda gösterilecek. İşveren Sistemi güvenlik kodu
-          (CAPTCHA) gerektirdiği için sorgular sizin onayınızla yapılacak.
-        </p>
-        <p className="kucuk soluk">{UYARI_METNI}</p>
-      </Kart>
+      <TesvikKarti />
 
       {o.kontrolGecmis > 0 && (
         <p className="soluk kucuk">İşbaşı kontrol tarihi geçmiş {sayi(o.kontrolGecmis)} rapor var (Vizite'de hâlâ açık görünüyor).</p>
       )}
     </div>
+  )
+}
+
+function TesvikKarti() {
+  const { veri: a, hata } = useVeri(async () => (await api.get<TesvikAnalizOzeti | undefined>('/api/v1/tesvik/analizler/son')) ?? null, [])
+  return (
+    <Kart
+      baslik="Teşvikler"
+      sag={
+        <button className="ikincil" onClick={() => git('tesvik')}>
+          Teşvik analizi
+        </button>
+      }
+    >
+      <Hata mesaj={hata} />
+      {a === null && (
+        <>
+          <Bos>Henüz teşvik analizi yapılmadı. Hizmet listesini (MUHSGK) yükleyip analizi çalıştırın.</Bos>
+          <button onClick={() => git('aphb')}>Hizmet listesi yükle</button>
+        </>
+      )}
+      {a && (
+        <div className="gostergeler">
+          <Gosterge etiket={`Mevcut teşvik (${donemMetni(a.donem)})`} metin={tl(a.mevcutToplam)} alt={`${sayi(a.tesvikliPersonel)} / ${sayi(a.personelSayisi)} personel`} hedef="tesvik" />
+          <Gosterge
+            etiket="Kaçırılan teşvik"
+            metin={tl(a.kacirilanToplam)}
+            alt={`${sayi(a.uygunSayisi)} personel`}
+            ton={a.kacirilanToplam > 0 ? 'iyi' : undefined}
+            hedef="tesvik?durum=Uygun&kazanc=1"
+          />
+          <Gosterge
+            etiket="Kontrol bekleyen"
+            deger={a.kontrolBekleyen}
+            alt={`Olası ${tl(a.bekleyenPotansiyel)}`}
+            ton={a.kontrolBekleyen > 0 ? 'uyari' : undefined}
+            hedef="tesvik?durum=KontrolBekliyor"
+          />
+          <Gosterge etiket="İşyeri destekleri" metin={tl(a.isyeriDestekToplami)} alt="Asgari ücret desteği, 4447 Ek 4" hedef="tesvik?sekme=isyeri" />
+        </div>
+      )}
+      <p className="kucuk soluk" style={{ marginTop: '0.75rem' }}>
+        Yüklenen hizmet listesinden hesaplanır (SGK'dan canlı sorgu değil). {a && `Son analiz ${zaman(a.zaman)}.`} {UYARI_METNI}
+      </p>
+    </Kart>
   )
 }

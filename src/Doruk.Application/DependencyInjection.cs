@@ -23,6 +23,11 @@ public static class DependencyInjection
         services.AddScoped<Vizite.ViziteSorguService>();
         services.AddScoped<Panel.PanelService>();
         services.AddScoped<Vizite.ViziteSorguYurutucu>();
+        services.AddScoped<Tesvik.MevzuatService>();
+        services.AddScoped<Tesvik.AphbIceAktarmaService>();
+        services.AddScoped<Tesvik.TesvikAnalizService>();
+        services.AddScoped<Tesvik.IsyeriProfilService>();
+        services.AddScoped<Tesvik.HizmetListesiAktarmaService>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

@@ -64,6 +64,13 @@ try
     await Doruk.Infrastructure.Kasa.KasaBaslatici.CalistirAsync(app.Services).ConfigureAwait(false);
     await Doruk.Infrastructure.Kimlik.IlkYoneticiKurulumu.CalistirAsync(app.Services).ConfigureAwait(false);
 
+    // Mevzuat parametre tablosu ve teşvik kataloğu: yalnızca eksik satırlar eklenir (kullanıcı değerleri korunur).
+    if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Doruk")))
+    {
+        await using var tohumKapsami = app.Services.CreateAsyncScope();
+        await tohumKapsami.ServiceProvider.GetRequiredService<Doruk.Application.Tesvik.MevzuatService>().TohumlaAsync(CancellationToken.None).ConfigureAwait(false);
+    }
+
     app.UseForwardedHeaders();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging(options =>
@@ -133,6 +140,7 @@ try
     v1.MapIceAktarmaEndpoints();
     v1.MapViziteEndpoints();
     v1.MapPanelEndpoints();
+    v1.MapTesvikEndpoints();
 
     if (arayuzVar)
     {

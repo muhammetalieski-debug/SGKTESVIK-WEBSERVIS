@@ -4,6 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Doruk.Domain\Doruk.Domain.csproj" />
+    <ProjectReference Include="..\Doruk.RuleEngine\Doruk.RuleEngine.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Doruk.UnitTests" />

@@ -203,3 +203,154 @@ export type IceAktarmaSonucu = {
 export type Kiraci = { id: string; ad: string; tip: string; aktif: boolean; totpZorunlu: boolean; olusturmaZamani: string; surum: number }
 
 export type SistemSurumu = { surum: string; ortam: string }
+
+// ---- Teşvik ----
+
+export type TesvikDurumu = 'Uygun' | 'KontrolBekliyor' | 'UygunDegil' | 'Degerlendirilmedi'
+
+export type TesvikAnalizOzeti = {
+  id: string
+  donem: string
+  zaman: string
+  isyeriSayisi: number
+  personelSayisi: number
+  tesvikliPersonel: number
+  uygunSayisi: number
+  kontrolBekleyen: number
+  mevcutToplam: number
+  onerilenToplam: number
+  kacirilanToplam: number
+  bekleyenPotansiyel: number
+  isyeriDestekToplami: number
+  sureMs: number
+}
+
+export type TesvikRaporSatiri = {
+  id: string
+  personelId: string
+  tcKimlikNo: string | null
+  adSoyad: string | null
+  isyeriId: string
+  isyeriUnvan: string
+  sicilNo: string
+  iseGiris: string | null
+  primGunu: number
+  pek: number
+  mevcutKanun: string | null
+  mevcutTutar: number | null
+  onerilenKanun: string | null
+  onerilenTutar: number
+  ilaveKazanc: number
+  durum: TesvikDurumu
+  gerekce: string
+  kalanSureAy: number | null
+}
+
+export type TesvikRaporSayfasi = { analiz: TesvikAnalizOzeti | null; toplam: number; sayfa: number; boyut: number; satirlar: TesvikRaporSatiri[] }
+
+export type IsyeriDestegi = { kod: string; ad: string; durum: TesvikDurumu; tutar: number; kapsananPersonel: number; gerekceler: string[] }
+
+export type TesvikIsyeriOzeti = {
+  isyeriId: string
+  unvan: string
+  sicilNo: string
+  personelSayisi: number
+  altiAylikOrtalama: number | null
+  ilaveKontenjan: number
+  mevcutToplam: number
+  onerilenToplam: number
+  kacirilanToplam: number
+  destekToplami: number
+  destekler: IsyeriDestegi[]
+}
+
+export type TesvikSecenegi = {
+  kod: string
+  ad: string
+  durum: TesvikDurumu
+  tutar: number
+  kalanSureAy: number | null
+  gerekceler: string[]
+  formul: string
+  ilaveIstihdamGerekli: boolean
+}
+
+export type IsyeriProfili = {
+  isyeriId: string
+  altIsveren: boolean
+  imalatSektoru: boolean | null
+  kamu: boolean | null
+  ihaleIsi: boolean | null
+  borcDurumu: string
+  kayitDisiTespit: boolean | null
+  kisaVadeOrani: number | null
+  ilkTescilTarihi: string | null
+  topluIsSozlesmesi: boolean | null
+  linyitTaskomuru: boolean | null
+  tehlikeSinifi: string | null
+  agirIsKazasiSon3Yil: boolean | null
+  isgKatipSozlesmesi: boolean | null
+  ek4Baslangic: string | null
+  guncellemeZamani: string | null
+}
+
+export type PersonelBilgisi = {
+  id: string
+  isyeriId: string
+  tcSonHaneler: string
+  dogumTarihi: string | null
+  cinsiyet: string | null
+  iseGiris: string | null
+  istenCikis: string | null
+  engelli: boolean | null
+  oncekiAltiAyIssiz: boolean | null
+  iskurKayitli: boolean | null
+  meslekiBelge: string | null
+  sosyalYardimHanesi: boolean | null
+  kapsam2828: boolean | null
+  argePersoneli: boolean | null
+}
+
+export type AphbIceAktarmaSonucu = {
+  kaydedildi: boolean
+  satirSayisi: number
+  hataliSatir: number
+  isyeriSayisi: number
+  personelSayisi: number
+  yeniPersonel: number
+  yeniHizmet: number
+  guncellenenHizmet: number
+  donemler: string[]
+  hatalar: { satirNo: number; mesaj: string }[]
+}
+
+export type TesvikTanimi = {
+  kod: string
+  ad: string
+  yasalDayanak: string
+  kaynakUrl: string | null
+  yontem: string
+  uygulamaBaslangic: string
+  uygulamaBitis: string | null
+  iseGirisBaslangic: string | null
+  iseGirisBitis: string | null
+  ilaveIstihdamGerekli: boolean
+  isyeriBazinda: boolean
+  dogrulama: string
+  yururlukte: boolean
+  hesaplaniyor: boolean
+  birlikteUygulanabilir: string[]
+  notlar: string | null
+}
+
+export type MevzuatParametresi = {
+  id: string
+  anahtar: string
+  baslangic: string
+  bitis: string | null
+  deger: number
+  dogrulama: string
+  kaynakUrl: string | null
+  aciklama: string | null
+  zaman: string
+}

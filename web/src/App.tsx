@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, oturumDustu, type Bildirim, type OturumBilgisi, type Sayfa, type SistemSurumu } from './api'
 import { UYARI_METNI } from './bicim'
 import { Yukleniyor } from './ortak'
+import AphbYukle from './sayfalar/AphbYukle'
 import IceAktarma from './sayfalar/IceAktarma'
 import Isyerleri from './sayfalar/Isyerleri'
 import { Giris, KisitliOturum } from './sayfalar/Oturum'
+import Mevzuat from './sayfalar/Mevzuat'
 import Panel from './sayfalar/Panel'
+import Tesvik from './sayfalar/Tesvik'
 import Vizite from './sayfalar/Vizite'
 import Yonetim, { Bildirimler } from './sayfalar/Yonetim'
 import { git, useKonum } from './yonlendirme'
@@ -13,8 +16,11 @@ import { git, useKonum } from './yonlendirme'
 const menu = [
   { k: 'panel', ad: 'Ana sayfa', ikon: '▦' },
   { k: 'isyerleri', ad: 'İşyerleri', ikon: '▤' },
+  { k: 'tesvik', ad: 'Teşvik analizi', ikon: '₺' },
   { k: 'vizite', ad: 'Vizite raporları', ikon: '✚' },
   { k: 'ice-aktarma', ad: 'Excel’den yükle', ikon: '⇪' },
+  { k: 'aphb', ad: 'Hizmet listesi yükle', ikon: '⇡' },
+  { k: 'mevzuat', ad: 'Mevzuat', ikon: '§' },
   { k: 'bildirimler', ad: 'Bildirimler', ikon: '◔' },
   { k: 'yonetim', ad: 'Kullanıcılar', ikon: '◎', yonetici: true },
 ]
@@ -22,8 +28,11 @@ const menu = [
 const basliklar: Record<string, string> = {
   panel: 'Ana sayfa',
   isyerleri: 'İşyerleri',
+  tesvik: 'Teşvik analizi',
   vizite: 'Vizite raporları',
   'ice-aktarma': 'Excel’den yükle',
+  aphb: 'Hizmet listesi yükle (MUHSGK)',
+  mevzuat: 'Mevzuat ve teşvik kataloğu',
   bildirimler: 'Bildirimler',
   yonetim: 'Kullanıcılar ve firmalar',
 }
@@ -124,6 +133,9 @@ function Kabuk({ oturum, cikis }: { oturum: OturumBilgisi; cikis: () => void }) 
         </header>
         {etkinSayfa === 'panel' && <Panel />}
         {etkinSayfa === 'isyerleri' && <Isyerleri parametreler={parametreler} />}
+        {etkinSayfa === 'tesvik' && <Tesvik parametreler={parametreler} />}
+        {etkinSayfa === 'aphb' && <AphbYukle />}
+        {etkinSayfa === 'mevzuat' && <Mevzuat />}
         {etkinSayfa === 'vizite' && <Vizite parametreler={parametreler} />}
         {etkinSayfa === 'ice-aktarma' && <IceAktarma />}
         {etkinSayfa === 'bildirimler' && <Bildirimler degisti={bildirimSay} />}

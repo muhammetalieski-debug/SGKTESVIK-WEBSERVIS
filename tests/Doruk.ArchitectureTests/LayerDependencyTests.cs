@@ -18,7 +18,8 @@ public sealed class LayerDependencyTests
     public static TheoryData<string, string[]> Kurallar => new()
     {
         { "Doruk.Domain", [Application, Infrastructure, Integration, RuleEngine, Api, Worker] },
-        { Application, [Infrastructure, Integration, RuleEngine, Api, Worker] },
+        // Uygulama katmanı saf hesap motorunu (RuleEngine) kullanır; motor uygulamaya bağımlı olamaz.
+        { Application, [Infrastructure, Integration, Api, Worker] },
         { RuleEngine, [Application, Infrastructure, Integration, Api, Worker] },
         { Integration, [Infrastructure, RuleEngine, Api, Worker] },
         { Infrastructure, [Integration, RuleEngine, Api, Worker] },
