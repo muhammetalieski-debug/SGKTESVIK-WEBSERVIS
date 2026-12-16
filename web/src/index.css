@@ -77,12 +77,25 @@ button:disabled {
   cursor: not-allowed;
 }
 
+a.dugme {
+  display: inline-block;
+  text-decoration: none;
+  border: 1px solid var(--ana);
+  background: var(--ana);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+}
+
+a.dugme.ikincil,
 button.ikincil {
   background: var(--yuzey);
   color: var(--metin);
   border-color: var(--cizgi);
 }
 
+a.dugme.ikincil:hover,
 button.ikincil:hover:not(:disabled) {
   background: var(--notr-zemin);
 }
@@ -857,4 +870,61 @@ button.secim.secili {
   .arama input {
     width: 100%;
   }
+}
+
+/* Teşvik */
+
+.pencere.genis {
+  width: min(920px, 100%);
+}
+
+.pencere-baslik {
+  justify-content: space-between;
+}
+
+.pencere-baslik h2 {
+  margin: 0;
+}
+
+.secenek-listesi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.secenek-listesi > li {
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+
+.secenek-listesi ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.formul {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: #475569;
+  word-break: break-word;
+}
+
+tr.tiklanir {
+  cursor: pointer;
+}
+
+tr.tiklanir:hover td {
+  background: var(--notr-zemin);
+}
+
+.uyari-kutu.bilgi {
+  background: var(--bilgi-zemin);
+}
+
+td.para {
+  white-space: nowrap;
 }

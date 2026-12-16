@@ -79,6 +79,9 @@ public sealed record IsyeriBilgisi
     /// <summary>İSG-KATİP'te onaylı ve devam eden İSG hizmet sözleşmesi.</summary>
     public bool? IsgKatipSozlesmesi { get; init; }
 
+    /// <summary>4447 Ek 4 teşvikinin uygulanmaya başladığı tarih (şartların sağlandığı yılı izleyen 1 Ocak).</summary>
+    public DateOnly? Ek4Baslangic { get; init; }
+
     /// <summary>İşverenin Türkiye genelinde çok tehlikeli sınıftaki işyerlerinde çalışan toplamı (hesaplanır).</summary>
     public int? IsverenCokTehlikeliCalisan { get; init; }
 

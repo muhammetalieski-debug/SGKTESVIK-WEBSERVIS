@@ -46,3 +46,40 @@ export function sonucTonu(s: BaglantiSonucu | null | undefined): Ton {
   return 'uyari'
 }
 
+
+const paraBicimi = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** Türk lirası tutarı (₺ işaretiyle, 2 ondalık). */
+export const tl = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${paraBicimi.format(n)} ₺`)
+
+export const tesvikDurumEtiketi: Record<string, string> = {
+  Uygun: 'Uygun',
+  KontrolBekliyor: 'Kontrol bekliyor',
+  UygunDegil: 'Uygun değil',
+  Degerlendirilmedi: 'Değerlendirilmedi',
+}
+
+export function tesvikDurumTonu(d: string): Ton {
+  if (d === 'Uygun') return 'iyi'
+  if (d === 'KontrolBekliyor') return 'uyari'
+  if (d === 'UygunDegil') return 'kotu'
+  return 'notr'
+}
+
+export const dogrulamaEtiketi: Record<string, string> = {
+  Dogrulandi: 'Doğrulandı',
+  Dogrulanmadi: 'DOĞRULANMADI',
+  Kaldirildi: 'Yürürlükten kalktı',
+}
+
+export const dogrulamaTonu = (d: string): Ton => (d === 'Dogrulandi' ? 'iyi' : d === 'Kaldirildi' ? 'notr' : 'uyari')
+
+/** "202612" veya "2026/12" → "2026/12". */
+export const donemMetni = (d: string) => (/^\d{6}$/.test(d) ? `${d.slice(0, 4)}/${d.slice(4)}` : d)
+
+/** Geçen ayı "YYYY/AA" olarak verir (APHB çoğunlukla bir önceki ay için hazırlanır). */
+export function gecenDonem() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}`
+}

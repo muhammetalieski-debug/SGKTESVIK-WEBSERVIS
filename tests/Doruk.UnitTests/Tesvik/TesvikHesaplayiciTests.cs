@@ -150,6 +150,24 @@ public sealed class TesvikHesaplayiciTests
     }
 
     [Fact]
+    public void Kadin_icin_belge_ve_iskur_bilinmese_de_en_kisa_sure_icinde_06111_uygun()
+    {
+        // Haziran 2026 girişli kadın, Aralık 2026: 6 ay geçti; en kısa süre 24 ay → en az 18 ay kalır.
+        var p = Kisi() with { Belge = null, IskurKayitli = null };
+        var s = Secenek("06111", p, Alt);
+        Assert.Equal(SonucDurumu.Uygun, s.Durum);
+        Assert.Equal(18, s.KalanSureAy);
+        Assert.Contains(s.Gerekceler, g => g.Contains("en az 18 ay", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Yasi_29_ustu_cinsiyeti_bilinmeyen_icin_06111_kontrol_bekler()
+    {
+        var p = Kisi() with { Cinsiyet = null, DogumTarihi = new DateOnly(1980, 1, 1), Belge = null, IskurKayitli = null };
+        Assert.Equal(SonucDurumu.KontrolBekliyor, Secenek("06111", p, Alt).Durum);
+    }
+
+    [Fact]
     public void Ise_giris_penceresi_disinda_06111_uygun_degil()
     {
         var p = Kisi() with { IseGiris = new DateOnly(2011, 1, 1) };

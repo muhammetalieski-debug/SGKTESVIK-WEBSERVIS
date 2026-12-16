@@ -69,3 +69,33 @@ export function Sayfalama({ sayfa, boyut, toplam, degistir }: { sayfa: number; b
   )
 }
 
+
+/** Evet / Hayır / Bilinmiyor seçimi. Bilinmeyen bilgi teşvik hesabında "kontrol bekliyor" sayılır. */
+export function UcDurum({ etiket, deger, degistir, aciklama }: { etiket: string; deger: boolean | null; degistir: (d: boolean | null) => void; aciklama?: string }) {
+  return (
+    <label title={aciklama}>
+      {etiket}
+      <select value={deger === null ? '' : deger ? 'E' : 'H'} onChange={(e) => degistir(e.target.value === '' ? null : e.target.value === 'E')}>
+        <option value="">Bilinmiyor</option>
+        <option value="E">Evet</option>
+        <option value="H">Hayır</option>
+      </select>
+    </label>
+  )
+}
+
+export function Pencere({ baslik, kapat, children, genis }: { baslik: string; kapat: () => void; children: ReactNode; genis?: boolean }) {
+  return (
+    <div className="perde" onClick={kapat}>
+      <div className={`pencere ${genis ? 'genis' : ''}`} role="dialog" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
+        <div className="yatay pencere-baslik">
+          <h2>{baslik}</h2>
+          <button className="ikincil kucuk-dugme" onClick={kapat} aria-label="Kapat">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}

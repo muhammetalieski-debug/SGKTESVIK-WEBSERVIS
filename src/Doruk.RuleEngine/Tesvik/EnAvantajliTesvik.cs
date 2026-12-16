@@ -46,6 +46,8 @@ public sealed record IsyeriDonemSonucu(
 /// </summary>
 public sealed class EnAvantajliTesvik(TesvikHesaplayici hesaplayici)
 {
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+
     public IsyeriDonemSonucu Hesapla(Donem donem, IsyeriBilgisi isyeri, IReadOnlyList<PersonelDonemGirdisi> girdiler)
     {
         ArgumentNullException.ThrowIfNull(isyeri);
@@ -219,10 +221,16 @@ public sealed class EnAvantajliTesvik(TesvikHesaplayici hesaplayici)
 
         if (bilinmeyen > 0)
         {
-            gerekce.Add($"Kontrol bekliyor: {bilinmeyen} personelin önceki yıl PEK bilgisi yok; bunlar desteğe dahil edilmedi");
+            eksik = true;
+            gerekce.Add($"Kontrol bekliyor: {bilinmeyen} personelin önceki yıl PEK bilgisi yok (önceki yılın APHB'si yüklenmemiş); bunlar tutara dahil edilmedi");
+        }
+        else if (kisi == 0 && !engel)
+        {
+            engel = true;
+            gerekce.Add("Uygun değil: Önceki yıl günlük PEK'i eşiğin altında kalan personel yok");
         }
 
-        gerekce.Add($"{kisi} personel, {gun} gün × {gunluk:N2} TL; eşik: önceki yıl günlük PEK {esik:N2} TL altı" + (yeniIsyeri ? " (yeni tescilli işyeri: eşik yok)" : string.Empty));
+        gerekce.Add(string.Create(Tr, $"{kisi} personel, {gun} gün × {gunluk:N2} TL; eşik: önceki yıl günlük PEK {esik:N2} TL altı") + (yeniIsyeri ? " (yeni tescilli işyeri: eşik yok)" : string.Empty));
         gerekce.Add("Not: Yıl içinde bildirilen en az sigortalı sayısının altına düşülen aylarda destek verilmez (kontrol edilmedi)");
         var durum = engel ? SonucDurumu.UygunDegil : eksik ? SonucDurumu.KontrolBekliyor : SonucDurumu.Uygun;
         return new IsyeriDestegi(t.Kod, t.Ad, durum, TesvikHesaplayici.Yuvarla(gun * gunluk), kisi, gerekce);
@@ -234,7 +242,7 @@ public sealed class EnAvantajliTesvik(TesvikHesaplayici hesaplayici)
         var pek = girdiler.Sum(g => g.Hizmet.Pek);
         var puan = hesaplayici.Parametreler.Gerekli(ParametreAnahtari.Ek4IssizlikIndirimi, donem.Ilk).Deger;
         var tutar = d.Durum == SonucDurumu.UygunDegil ? 0m : TesvikHesaplayici.Yuvarla(pek * puan);
-        return new IsyeriDestegi(t.Kod, t.Ad, d.Durum, tutar, girdiler.Count, [.. d.Gerekceler, $"%{puan * 100m:0.##} × toplam PEK {pek:N2}"]);
+        return new IsyeriDestegi(t.Kod, t.Ad, d.Durum, tutar, girdiler.Count, [.. d.Gerekceler, string.Create(Tr, $"%{puan * 100m:0.##} × toplam PEK {pek:N2}")]);
     }
 }
 
@@ -290,7 +298,30 @@ public static class Ek4Degerlendirme
         var gerekce = new List<string>();
         gerekce.AddRange(engel.Select(e => "Uygun değil: " + e));
         gerekce.AddRange(eksik.Select(e => "Kontrol bekliyor: " + e));
-        gerekce.Add($"Şartlar sağlanırsa teşvik bir sonraki takvim yılından itibaren {sure} yıl uygulanır");
+        if (engel.Count == 0)
+        {
+            if (i.Ek4Baslangic is not { } basla)
+            {
+                eksik.Add("Teşvikin başladığı tarih girilmemiş (şartlar bu yıl sağlanıyorsa teşvik izleyen yılın 1 Ocak'ından başlar)");
+                gerekce.Add("Kontrol bekliyor: " + eksik[^1]);
+            }
+            else if (donem.Ilk < basla)
+            {
+                engel.Add($"Teşvik {basla:dd.MM.yyyy} tarihinde başlıyor");
+                gerekce.Add("Uygun değil: " + engel[^1]);
+            }
+            else if (donem.Ilk >= basla.AddYears(sure))
+            {
+                engel.Add($"{sure} yıllık süre {basla.AddYears(sure).AddDays(-1):dd.MM.yyyy} tarihinde doldu");
+                gerekce.Add("Uygun değil: " + engel[^1]);
+            }
+            else
+            {
+                gerekce.Add($"Teşvik dönemi: {basla:dd.MM.yyyy} – {basla.AddYears(sure).AddDays(-1):dd.MM.yyyy}");
+            }
+        }
+
+        gerekce.Add($"Şartlar her yıl yeniden sağlanmalı; teşvik şartların sağlandığı yılı izleyen takvim yılından itibaren {sure} yıl uygulanır");
         var durum = engel.Count > 0 ? SonucDurumu.UygunDegil : eksik.Count > 0 ? SonucDurumu.KontrolBekliyor : SonucDurumu.Uygun;
         return new Sonuc(durum, gerekce, asgari, sure);
     }

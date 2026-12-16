@@ -41,6 +41,23 @@ public sealed record IsyeriProfilGuncelle(
     bool? IsgKatipSozlesmesi,
     DateOnly? Ek4Baslangic);
 
+/// <summary>Personelin teşvik bilgileri (TC ve ad soyad dönmez; raporda zaten gösterilir).</summary>
+public sealed record PersonelBilgiDto(
+    Guid Id,
+    Guid IsyeriId,
+    string TcSonHaneler,
+    DateOnly? DogumTarihi,
+    string? Cinsiyet,
+    DateOnly? IseGiris,
+    DateOnly? IstenCikis,
+    bool? Engelli,
+    bool? OncekiAltiAyIssiz,
+    bool? IskurKayitli,
+    string? MeslekiBelge,
+    bool? SosyalYardimHanesi,
+    bool? Kapsam2828,
+    bool? ArgePersoneli);
+
 public sealed record PersonelBilgiGuncelle(
     DateOnly? DogumTarihi,
     string? Cinsiyet,
@@ -111,6 +128,17 @@ public sealed class IsyeriProfilService(IDorukDbContext db, ITenantContext tenan
         denetim.Ekle(new DenetimOlayi("tesvik.isyeri_profili", "isyeri", isyeriId.ToString()) { IsyeriId = isyeriId, Ayrinti = g });
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         return Dto(p, w.AltIsverenMi);
+    }
+
+    public async Task<PersonelBilgiDto> PersonelGetirAsync(Guid personelId, CancellationToken ct)
+    {
+        var p = await (from x in db.Personeller
+                       join w in db.Workplaces on x.IsyeriId equals w.Id
+                       where x.Id == personelId
+                       select x).AsNoTracking().FirstOrDefaultAsync(ct).ConfigureAwait(false) ?? throw new NotFoundException("Personel bulunamadı.");
+        await yetki.GerekliAsync(p.IsyeriId, IsyeriIzni.Sorgu, ct).ConfigureAwait(false);
+        return new PersonelBilgiDto(p.Id, p.IsyeriId, p.TcSonHaneler, p.DogumTarihi, p.Cinsiyet, p.IseGiris, p.IstenCikis, p.Engelli,
+            p.OncekiAltiAyIssiz, p.IskurKayitli, p.MeslekiBelge, p.SosyalYardimHanesi, p.Kapsam2828, p.ArgePersoneli);
     }
 
     public async Task PersonelGuncelleAsync(Guid personelId, PersonelBilgiGuncelle g, CancellationToken ct)

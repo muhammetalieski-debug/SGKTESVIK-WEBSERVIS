@@ -146,6 +146,12 @@ public sealed class TesvikAnalizTests(PostgresFixture pg, ITestOutputHelper cikt
 
         var secenek = await yonetici.GetFromJsonAsync<JsonElement>(U($"/api/v1/tesvik/satirlar/{engelli.GetProperty("id").GetGuid()}/secenekler"));
         Assert.Contains(secenek.EnumerateArray(), s => s.GetProperty("kod").GetString() == "05510");
+        Assert.Contains(secenek.EnumerateArray(), s => s.GetProperty("durum").GetString() == "Uygun");
+
+        var personel = await yonetici.GetFromJsonAsync<JsonElement>(U($"/api/v1/tesvik/personeller/{engelli.GetProperty("personelId").GetGuid()}"));
+        Assert.True(personel.GetProperty("engelli").GetBoolean());
+        Assert.Equal(engelli.GetProperty("tcKimlikNo").GetString()![^2..], personel.GetProperty("tcSonHaneler").GetString()![^2..]);
+        Assert.False(personel.TryGetProperty("tcKimlikNo", out _));
 
         // Başka kiracı bu analizi ve personeli görmez.
         var (_, baska) = await KiraciVeYonetici(F);

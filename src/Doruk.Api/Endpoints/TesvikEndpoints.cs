@@ -53,6 +53,8 @@ internal static class TesvikEndpoints
             .WithSummary("İşyerinin teşvik şartlarını etkileyen bilgileri (imalat, kamu, borç, tehlike sınıfı …). Boş alan 'bilinmiyor'.");
         g.MapPut("/isyerleri/{id:guid}/profil", (Guid id, IsyeriProfilGuncelle p, IsyeriProfilService s, CancellationToken ct) => s.GuncelleAsync(id, p, ct))
             .WithSummary("İşyeri teşvik profilini günceller (YAZMA yetkisi).");
+        g.MapGet("/personeller/{id:guid}", (Guid id, IsyeriProfilService s, CancellationToken ct) => s.PersonelGetirAsync(id, ct))
+            .WithSummary("Personelin teşvik bilgileri (boş alan 'bilinmiyor').");
         g.MapPut("/personeller/{id:guid}", async (Guid id, PersonelBilgiGuncelle p, IsyeriProfilService s, CancellationToken ct) =>
             {
                 await s.PersonelGuncelleAsync(id, p, ct).ConfigureAwait(false);

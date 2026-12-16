@@ -214,6 +214,19 @@ public sealed class TesvikHesaplayici(ParametreTablosu parametreler, IReadOnlyLi
 
         if (p.Cinsiyet is null || p.Belge is null || p.IskurKayitli is null)
         {
+            // Kadın veya 29 yaş altı kesinse kişi her durumda yararlanır; bilinmeyen yalnızca sürenin uzunluğudur.
+            // En kısa süre dolmadıysa sonuç kesin, kalan süre "en az" olarak verilir.
+            if (p.Cinsiyet == Cinsiyet.Kadin || yas < 29)
+            {
+                var enKisa = SureSiniri(true, h.Donem, enUzun: false);
+                var asgariKalan = Kalan(enKisa, "06111", p, h.Donem);
+                if (asgariKalan > 0)
+                {
+                    k.Not($"Kalan süre en az {asgariKalan} ay; mesleki belge ve İŞKUR kaydı girilirse uzayabilir");
+                    return OrtalamaSarti06111(i, giris, k, asgariKalan);
+                }
+            }
+
             // Bilinmeyen bilgilerle mümkün olan en uzun süre bile dolduysa kişi aday değildir.
             var gecen = h.Donem.AyFarki(Donem.Tarihten(giris));
             var enUzun = p.Cinsiyet == Cinsiyet.Erkek && yas >= 29 ? EnUzun(false, h.Donem) : EnUzun(true, h.Donem);
@@ -243,8 +256,12 @@ public sealed class TesvikHesaplayici(ParametreTablosu parametreler, IReadOnlyLi
             k.Engel($"Yararlanma süresi ({sure} ay) doldu");
         }
 
-        var ise = Donem.Tarihten(giris);
-        if (i.AltiAylikOrtalama(ise) is null)
+        return OrtalamaSarti06111(i, giris, k, kalan);
+    }
+
+    private static int OrtalamaSarti06111(IsyeriBilgisi i, DateOnly giris, Kontrol k, int kalan)
+    {
+        if (i.AltiAylikOrtalama(Donem.Tarihten(giris)) is null)
         {
             k.Eksik("İşe giriş ayından önceki 6 aylık sigortalı ortalaması hesaplanamadı (APHB verisi eksik)");
         }
@@ -255,10 +272,17 @@ public sealed class TesvikHesaplayici(ParametreTablosu parametreler, IReadOnlyLi
 
     private static readonly bool[] IskurDurumlari = [false, true];
 
-    private int EnUzun(bool gencVeyaKadin, Donem donem) =>
-        Enum.GetValues<MeslekiBelge>()
+    private int EnUzun(bool gencVeyaKadin, Donem donem) => SureSiniri(gencVeyaKadin, donem, enUzun: true);
+
+    private int SureSiniri(bool gencVeyaKadin, Donem donem, bool enUzun)
+    {
+        var sureler = Enum.GetValues<MeslekiBelge>()
             .SelectMany(b => IskurDurumlari.Select(i => Parametreler.Bul(ParametreAnahtari.Sure06111(gencVeyaKadin, b, i), donem.Ilk)))
-            .Max(p => (int?)p?.Deger) ?? 0;
+            .Where(p => p is not null)
+            .Select(p => (int)p!.Deger)
+            .ToList();
+        return sureler.Count == 0 ? 0 : enUzun ? sureler.Max() : sureler.Min();
+    }
 
     private static int? Sart14857(PersonelBilgisi p, IsyeriBilgisi i, Kontrol k)
     {

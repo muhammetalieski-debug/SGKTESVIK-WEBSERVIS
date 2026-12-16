@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Doruk.Application.Denetim;
 using Doruk.Application.Kasa;
 using Doruk.Application.Ortak;
@@ -77,7 +78,7 @@ public sealed class TesvikAnalizService(
     DenetimKaydedici denetim,
     TimeProvider saat)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public async Task<TesvikAnalizOzeti> CalistirAsync(string donemMetni, CancellationToken ct)
     {
@@ -391,6 +392,7 @@ public sealed class TesvikAnalizService(
         Tehlike = p?.TehlikeSinifi is { } t && Enum.TryParse<TehlikeSinifi>(t, out var ts) ? ts : null,
         AgirIsKazasiSon3Yil = p?.AgirIsKazasiSon3Yil,
         IsgKatipSozlesmesi = p?.IsgKatipSozlesmesi,
+        Ek4Baslangic = p?.Ek4Baslangic,
         IsverenCokTehlikeliCalisan = p?.TehlikeSinifi == nameof(TehlikeSinifi.CokTehlikeli) ? cokTehlikeli : null,
         AltiAylikOrtalama = ortalama,
         DonemSigortaliSayisi = donemSayisi,
