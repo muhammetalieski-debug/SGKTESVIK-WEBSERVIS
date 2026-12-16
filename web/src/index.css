@@ -731,10 +731,19 @@ button.sekme.secili {
   flex-direction: column;
   gap: 0.85rem;
   box-shadow: 0 20px 50px rgb(15 23 42 / 25%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
 }
 
-.pencere p {
+.pencere p,
+.pencere h3 {
   margin: 0;
+}
+
+.pencere h3 {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--cizgi);
+  font-size: 0.95rem;
 }
 
 /* Giriş */

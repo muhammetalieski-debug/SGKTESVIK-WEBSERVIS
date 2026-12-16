@@ -21,7 +21,11 @@ public sealed record KullaniciDto(
 
 public sealed record KullaniciOlustur(string Eposta, string AdSoyad, IReadOnlyList<string> Roller, string GeciciParola, Guid? KiraciId);
 
-public sealed record KullaniciGuncelle(string AdSoyad, IReadOnlyList<string> Roller, bool Aktif);
+/// <summary>Kullanıcı güncelleme. <c>Eposta</c> boş bırakılırsa değişmez; değişirse giriş adı da değişir.</summary>
+public sealed record KullaniciGuncelle(string AdSoyad, IReadOnlyList<string> Roller, bool Aktif, string? Eposta = null);
+
+/// <summary>Yöneticinin belirlediği yeni geçici parola. Kullanıcı ilk girişte parolasını değiştirmek zorundadır.</summary>
+public sealed record ParolaSifirla(string GeciciParola);
 
 public sealed record IsyeriYetkisiDto(Guid IsyeriId, bool Sorgu, bool Yazma, bool Onay);
 
@@ -95,6 +99,29 @@ public sealed class KullaniciYonetimService(
         }
 
         u.AdSoyad = Zorunlu(komut.AdSoyad, "Ad soyad");
+        var epostaDegisti = false;
+        if (!string.IsNullOrWhiteSpace(komut.Eposta))
+        {
+            var yeni = komut.Eposta.Trim();
+            if (!string.Equals(yeni, u.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                if (u.Id == tenant.KullaniciId)
+                {
+                    throw new DomainException("Kendi e-posta adresinizi buradan değiştiremezsiniz.");
+                }
+
+                // Identity e-posta ve kullanıcı adı benzersizliğini denetler.
+                Kontrol(await users.SetEmailAsync(u, yeni).ConfigureAwait(false));
+                Kontrol(await users.SetUserNameAsync(u, yeni).ConfigureAwait(false));
+                epostaDegisti = true;
+            }
+            else if (!string.Equals(yeni, u.Email, StringComparison.Ordinal))
+            {
+                u.Email = yeni;
+                u.UserName = yeni;
+            }
+        }
+
         var pasiflesti = u.Aktif && !komut.Aktif;
         u.Aktif = komut.Aktif;
         if (pasiflesti)
@@ -122,12 +149,13 @@ public sealed class KullaniciYonetimService(
             Kontrol(await users.RemoveFromRolesAsync(u, silinecek).ConfigureAwait(false));
         }
 
-        if (pasiflesti || eklenecek.Count > 0 || silinecek.Count > 0)
+        if (pasiflesti || epostaDegisti || eklenecek.Count > 0 || silinecek.Count > 0)
         {
             Kontrol(await users.UpdateSecurityStampAsync(u).ConfigureAwait(false));
         }
 
-        await Denetle("kullanici.guncelle", u, new { aktif = u.Aktif, eklenenRoller = eklenecek, kaldirilanRoller = silinecek }, ct).ConfigureAwait(false);
+        // E-posta kişisel veridir: denetime yalnızca değiştiği bilgisi yazılır.
+        await Denetle("kullanici.guncelle", u, new { aktif = u.Aktif, epostaDegisti, eklenenRoller = eklenecek, kaldirilanRoller = silinecek }, ct).ConfigureAwait(false);
 
         return await Dto(u).ConfigureAwait(false);
     }
@@ -143,6 +171,56 @@ public sealed class KullaniciYonetimService(
         Kontrol(await users.SetLockoutEndDateAsync(u, null).ConfigureAwait(false));
         Kontrol(await users.ResetAccessFailedCountAsync(u).ConfigureAwait(false));
         await Denetle("kullanici.kilit_ac", u, null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Yönetici, kullanıcıya yeni geçici parola verir: kilit açılır, açık oturumlar düşer ve kullanıcı ilk girişte
+    /// parolasını değiştirmek zorunda kalır. Kendi parolası için parola değiştirme ekranı kullanılır.
+    /// </summary>
+    public async Task ParolaSifirlaAsync(Guid id, ParolaSifirla komut, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(komut);
+        var u = await Bul(id, ct).ConfigureAwait(false);
+        if (u.Id == tenant.KullaniciId)
+        {
+            throw new DomainException("Kendi parolanızı buradan sıfırlayamazsınız; parola değiştirme ekranını kullanın.");
+        }
+
+        if (string.IsNullOrEmpty(komut.GeciciParola))
+        {
+            throw new DomainException("Geçici parola boş olamaz.");
+        }
+
+        var belirtec = await users.GeneratePasswordResetTokenAsync(u).ConfigureAwait(false);
+        Kontrol(await users.ResetPasswordAsync(u, belirtec, komut.GeciciParola).ConfigureAwait(false));
+        u.ParolaDegistirmeli = true;
+        if (u.Aktif)
+        {
+            u.LockoutEnd = null;
+        }
+
+        u.AccessFailedCount = 0;
+        Kontrol(await users.UpdateAsync(u).ConfigureAwait(false));
+        Kontrol(await users.UpdateSecurityStampAsync(u).ConfigureAwait(false));
+        await Denetle("kullanici.parola_sifirla", u, null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// İki aşamalı doğrulamayı kapatır ve anahtarı geçersiz kılar (telefon kaybı vb.). Firma veya süper yönetici
+    /// için TOTP zorunluysa kullanıcı bir sonraki girişte yeniden kurmak zorundadır.
+    /// </summary>
+    public async Task IkiAsamaliSifirlaAsync(Guid id, CancellationToken ct)
+    {
+        var u = await Bul(id, ct).ConfigureAwait(false);
+        if (u.Id == tenant.KullaniciId)
+        {
+            throw new DomainException("Kendi iki aşamalı doğrulamanızı sıfırlayamazsınız; başka bir yöneticiden isteyin.");
+        }
+
+        Kontrol(await users.SetTwoFactorEnabledAsync(u, false).ConfigureAwait(false));
+        Kontrol(await users.ResetAuthenticatorKeyAsync(u).ConfigureAwait(false));
+        Kontrol(await users.UpdateSecurityStampAsync(u).ConfigureAwait(false));
+        await Denetle("kullanici.iki_asamali_sifirla", u, null, ct).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<IsyeriYetkisiDto>> YetkileriGetirAsync(Guid id, CancellationToken ct)

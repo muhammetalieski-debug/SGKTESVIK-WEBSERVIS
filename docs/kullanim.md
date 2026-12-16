@@ -11,6 +11,19 @@ Arayüz, API ile aynı adresten açılır (ör. `http://localhost:8080/`). Tüm 
    **Firma yöneticisi** rolünde bir kullanıcı ekleyin. Süper yönetici firma verisini görmez.
 3. Çıkış yapıp firma yöneticisiyle giriş yapın; ilk girişte parolasını değiştirir.
 
+## Kullanıcıyı düzeltme, parola ve iki aşamalı doğrulama sıfırlama
+
+**Kullanıcılar** ekranında kullanıcının satırındaki **Düzenle** ile (süper yönetici önce firmayı seçer):
+
+- Ad soyad, e-posta (giriş adı), rol ve hesabın etkinliği değiştirilir.
+- **Parolayı sıfırla**: yeni geçici parola verilir; hesap kilitliyse açılır, açık oturumlar kapanır ve kullanıcı
+  ilk girişte kendi parolasını belirler.
+- **İki aşamalı doğrulamayı sıfırla**: telefon değiştiyse veya doğrulayıcı kaydı silindiyse kullanılır;
+  kullanıcı bir sonraki girişte yeniden kurar.
+
+Kişi kendi hesabında bu sıfırlamaları yapamaz; başka bir yönetici yapar. Yeni kullanıcı eklerken geçici
+parola iki kez sorulur.
+
 ## İşyerlerini ve şifreleri yükleme
 
 **Excel'den yükle** ekranında şablonu indirin, doldurun, önizleyin ve kaydedin. Ayrıntılar:
