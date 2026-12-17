@@ -2,6 +2,7 @@ import { api, type PanelOzeti, type SayimSatiri, type TesvikAnalizOzeti } from '
 import { UYARI_METNI, donemMetni, sayi, tl, zaman } from '../bicim'
 import { Bos, Hata, Kart, Rozet, Yukleniyor } from '../ortak'
 import { useVeri } from '../veri'
+import { UyumKarti } from './Uyum'
 import { git } from '../yonlendirme'
 
 function Gosterge({ etiket, deger, metin, alt, ton, hedef }: { etiket: string; deger?: number; metin?: string; alt?: string; ton?: string; hedef?: string }) {
@@ -165,6 +166,8 @@ export default function Panel() {
       </div>
 
       <TesvikKarti />
+
+      <UyumKarti />
 
       {o.kontrolGecmis > 0 && (
         <p className="soluk kucuk">İşbaşı kontrol tarihi geçmiş {sayi(o.kontrolGecmis)} rapor var (Vizite'de hâlâ açık görünüyor).</p>

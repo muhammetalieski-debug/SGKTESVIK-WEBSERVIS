@@ -64,10 +64,11 @@ type Ek4Sirket = {
 }
 type Ek4Raporu = { yil: number; asgariCalisan: number; sureYil: number; indirimPuani: number; dogrulama: string; notlar: string[]; sirketler: Ek4Sirket[] }
 
+const buYil = new Date().getFullYear()
 const aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
 
 export function Ek4() {
-  const [yil, setYil] = useState(new Date().getFullYear() - 1)
+  const [yil, setYil] = useState(buYil - 1)
   const [surum, setSurum] = useState(0)
   const [mesaj, setMesaj] = useState<string>()
   const [hata, setHata] = useState<string>()
@@ -97,7 +98,7 @@ export function Ek4() {
               ‹ {yil - 1}
             </button>
             <strong>{yil}</strong>
-            <button className="ikincil" disabled={yil >= new Date().getFullYear()} onClick={() => setYil((y) => y + 1)}>
+            <button className="ikincil" disabled={yil >= buYil} onClick={() => setYil((y) => y + 1)}>
               {yil + 1} ›
             </button>
           </div>
@@ -762,7 +763,7 @@ function yerelZaman(iso: string) {
 }
 
 function KazaPenceresi({ kaza, isyerleri, kapat, tamam }: { kaza?: IsKazasi; isyerleri?: IsyeriSecimi[]; kapat: () => void; tamam: () => void }) {
-  const [f, setF] = useState({
+  const [f, setF] = useState(() => ({
     isyeriId: kaza?.isyeriId ?? '',
     personelId: kaza?.personelId ?? '',
     kazaZamani: kaza ? yerelZaman(kaza.kazaZamani) : yerelZaman(new Date().toISOString()),
@@ -770,7 +771,7 @@ function KazaPenceresi({ kaza, isyerleri, kapat, tamam }: { kaza?: IsKazasi; isy
     bildirimTarihi: kaza?.bildirimTarihi ?? '',
     bildirimNo: kaza?.bildirimNo ?? '',
     aciklama: kaza?.aciklama ?? '',
-  })
+  }))
   const [hata, setHata] = useState<string>()
   const [bekle, setBekle] = useState(false)
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }))

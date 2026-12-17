@@ -928,3 +928,28 @@ tr.tiklanir:hover td {
 td.para {
   white-space: nowrap;
 }
+
+/* Borç, iş kazası, Ek Madde 4 */
+.iyi-metin {
+  color: var(--iyi);
+}
+
+.uyari-metin {
+  color: var(--uyari);
+}
+
+button.tehlike {
+  background: var(--kotu);
+  border-color: var(--kotu);
+  color: #fff;
+}
+
+ul.gerekce-listesi {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+table.ay-tablosu td,
+table.ay-tablosu th {
+  white-space: nowrap;
+}

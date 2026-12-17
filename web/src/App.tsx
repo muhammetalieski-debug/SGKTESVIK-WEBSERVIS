@@ -9,6 +9,7 @@ import { Giris, KisitliOturum } from './sayfalar/Oturum'
 import Mevzuat from './sayfalar/Mevzuat'
 import Panel from './sayfalar/Panel'
 import Tesvik from './sayfalar/Tesvik'
+import { Borclar, Ek4, IsKazalari } from './sayfalar/Uyum'
 import Vizite from './sayfalar/Vizite'
 import Yonetim, { Bildirimler } from './sayfalar/Yonetim'
 import { git, useKonum } from './yonlendirme'
@@ -17,6 +18,9 @@ const menu = [
   { k: 'panel', ad: 'Ana sayfa', ikon: '▦' },
   { k: 'isyerleri', ad: 'İşyerleri', ikon: '▤' },
   { k: 'tesvik', ad: 'Teşvik analizi', ikon: '₺' },
+  { k: 'ek4', ad: 'Ek Madde 4', ikon: '④' },
+  { k: 'borclar', ad: 'SGK borçları', ikon: '≋' },
+  { k: 'is-kazalari', ad: 'İş kazaları', ikon: '⚠' },
   { k: 'vizite', ad: 'Vizite raporları', ikon: '✚' },
   { k: 'ice-aktarma', ad: 'Excel’den yükle', ikon: '⇪' },
   { k: 'aphb', ad: 'Hizmet listesi yükle', ikon: '⇡' },
@@ -29,6 +33,9 @@ const basliklar: Record<string, string> = {
   panel: 'Ana sayfa',
   isyerleri: 'İşyerleri',
   tesvik: 'Teşvik analizi',
+  ek4: '4447 Ek Madde 4 (çok tehlikeli işyerleri)',
+  borclar: 'SGK borçları (ana işveren ve alt işverenler)',
+  'is-kazalari': 'İş kazaları ve bildirim süreleri',
   vizite: 'Vizite raporları',
   'ice-aktarma': 'Excel’den yükle',
   aphb: 'Hizmet listesi yükle (MUHSGK)',
@@ -136,6 +143,9 @@ function Kabuk({ oturum, cikis }: { oturum: OturumBilgisi; cikis: () => void }) 
         {etkinSayfa === 'tesvik' && <Tesvik parametreler={parametreler} />}
         {etkinSayfa === 'aphb' && <AphbYukle />}
         {etkinSayfa === 'mevzuat' && <Mevzuat />}
+        {etkinSayfa === 'ek4' && <Ek4 />}
+        {etkinSayfa === 'borclar' && <Borclar />}
+        {etkinSayfa === 'is-kazalari' && <IsKazalari parametreler={parametreler} />}
         {etkinSayfa === 'vizite' && <Vizite parametreler={parametreler} />}
         {etkinSayfa === 'ice-aktarma' && <IceAktarma />}
         {etkinSayfa === 'bildirimler' && <Bildirimler degisti={bildirimSay} />}
