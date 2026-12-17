@@ -927,6 +927,8 @@ tr.tiklanir:hover td {
 
 td.para {
   white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Borç, iş kazası, Ek Madde 4 */
