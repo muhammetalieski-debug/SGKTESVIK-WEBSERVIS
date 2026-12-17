@@ -100,8 +100,8 @@ public sealed class Ek4Service(
             .ToDictionary(x => (x.IsyeriId, x.Donem));
 
         // "3 yıl içinde": değerlendirme yılı ve önceki iki takvim yılı (Y-2 … Y). Pencerenin tam sınırı DOĞRULANMADI.
-        var kazaBas = new DateTimeOffset(yil - 2, 1, 1, 0, 0, 0, TimeSpan.FromHours(3));
-        var kazaSon = new DateTimeOffset(yil + 1, 1, 1, 0, 0, 0, TimeSpan.FromHours(3));
+        var kazaBas = new DateTimeOffset(yil - 2, 1, 1, 0, 0, 0, TimeSpan.FromHours(3)).ToUniversalTime();
+        var kazaSon = new DateTimeOffset(yil + 1, 1, 1, 0, 0, 0, TimeSpan.FromHours(3)).ToUniversalTime();
         var agirKazalar = (await db.IsKazalari.AsNoTracking()
                 .Where(k => ids.Contains(k.IsyeriId) && AgirSonuclar.Contains(k.Sonuc) && k.KazaZamani >= kazaBas && k.KazaZamani < kazaSon)
                 .GroupBy(k => k.IsyeriId).Select(g => new { g.Key, Sayi = g.Count() })

@@ -35,8 +35,9 @@ public sealed class UyumTests(PostgresFixture pg) : IAsyncLifetime, IDisposable
     {
         var ana = Sicil();
         var alt = ana[..23] + "001";
+        var vkn = VergiNo();
         var csv = "Şirket Unvanı;Vergi No;İşyeri Sicil No;İşyeri Unvanı\n"
-            + $"Sentetik İnşaat AŞ;{VergiNo()};{ana};Merkez şantiye\n;;{alt};Taşeron Sentetik Ltd\n";
+            + $"Sentetik İnşaat AŞ;{vkn};{ana};Merkez şantiye\n;{vkn};{alt};Taşeron Sentetik Ltd\n";
         var r = await Yukle(yonetici, "/api/v1/ice-aktarma/isyerleri?kaydet=true", csv, "isyerleri.csv");
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
         return (ana, alt);

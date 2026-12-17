@@ -148,7 +148,7 @@ public sealed class IsKazasi : ITenantOwned
         }
 
         PersonelId = personelId;
-        KazaZamani = kazaZamani;
+        KazaZamani = kazaZamani.ToUniversalTime();
         BildirimTarihi = bildirim;
         BildirimNo = bildirimNo is null ? null : Metin.Istege(bildirimNo, "Bildirim no", 50);
         Aciklama = aciklama is null ? null : Metin.Istege(aciklama, "Açıklama", MetinMaxLength);
