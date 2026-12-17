@@ -433,7 +433,7 @@ public sealed class AphbIceAktarmaService(
         return t;
     }
 
-    private static DateOnly? TarihCoz(string s)
+    internal static DateOnly? TarihCoz(string s)
     {
         string[] bicimler = ["dd.MM.yyyy", "d.M.yyyy", "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy"];
         if (DateOnly.TryParseExact(s.Split(' ')[0], bicimler, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))

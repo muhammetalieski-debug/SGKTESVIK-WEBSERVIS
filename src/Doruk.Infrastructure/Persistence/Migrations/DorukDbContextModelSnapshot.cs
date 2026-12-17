@@ -648,6 +648,73 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                     b.ToTable("service_records", (string)null);
                 });
 
+            modelBuilder.Entity("Doruk.Domain.Tesvik.IsKazasi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("BildirimNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("report_no");
+
+                    b.Property<DateOnly?>("BildirimTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("reported_date");
+
+                    b.Property<DateTimeOffset>("GuncellemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("IsyeriId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workplace_id");
+
+                    b.Property<DateTimeOffset>("KazaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid?>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("PersonelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("Sonuc")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_accidents");
+
+                    b.HasIndex("PersonelId")
+                        .HasDatabaseName("ix_work_accidents_employee_id");
+
+                    b.HasIndex("TenantId", "IsyeriId", "KazaZamani")
+                        .HasDatabaseName("ix_work_accidents_tenant_id_workplace_id_occurred_at");
+
+                    b.ToTable("work_accidents", (string)null);
+                });
+
             modelBuilder.Entity("Doruk.Domain.Tesvik.IsyeriTesvikProfili", b =>
                 {
                     b.Property<Guid>("IsyeriId")
@@ -894,6 +961,80 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_employees_tenant_id_workplace_id_national_id_index");
 
                     b.ToTable("employees", (string)null);
+                });
+
+            modelBuilder.Entity("Doruk.Domain.Tesvik.SgkBorcKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<int?>("Donem")
+                        .HasColumnType("integer")
+                        .HasColumnName("period");
+
+                    b.Property<DateTimeOffset>("GuncellemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("IsyeriId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workplace_id");
+
+                    b.Property<string>("Kaynak")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid?>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly?>("OdemeTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_date");
+
+                    b.Property<DateTimeOffset>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<decimal>("Tutar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly>("Vade")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<bool>("Yapilandirildi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("restructured");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sgk_debts");
+
+                    b.HasIndex("TenantId", "IsyeriId", "Vade")
+                        .HasDatabaseName("ix_sgk_debts_tenant_id_workplace_id_due_date");
+
+                    b.ToTable("sgk_debts", (string)null);
                 });
 
             modelBuilder.Entity("Doruk.Domain.Tesvik.TesvikAnalizIsyeri", b =>
@@ -1869,6 +2010,23 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_service_records_workplaces_tenant_id_workplace_id");
                 });
 
+            modelBuilder.Entity("Doruk.Domain.Tesvik.IsKazasi", b =>
+                {
+                    b.HasOne("Doruk.Domain.Tesvik.Personel", null)
+                        .WithMany()
+                        .HasForeignKey("PersonelId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_work_accidents_personeller_employee_id");
+
+                    b.HasOne("Doruk.Domain.Isyerleri.Workplace", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "IsyeriId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_accidents_workplaces_tenant_id_workplace_id");
+                });
+
             modelBuilder.Entity("Doruk.Domain.Tesvik.IsyeriTesvikProfili", b =>
                 {
                     b.HasOne("Doruk.Domain.Isyerleri.Workplace", null)
@@ -1889,6 +2047,17 @@ namespace Doruk.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_employees_workplaces_tenant_id_workplace_id");
+                });
+
+            modelBuilder.Entity("Doruk.Domain.Tesvik.SgkBorcKaydi", b =>
+                {
+                    b.HasOne("Doruk.Domain.Isyerleri.Workplace", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "IsyeriId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sgk_debts_workplaces_tenant_id_workplace_id");
                 });
 
             modelBuilder.Entity("Doruk.Domain.Tesvik.TesvikAnalizIsyeri", b =>

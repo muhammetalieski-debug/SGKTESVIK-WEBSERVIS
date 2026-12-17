@@ -56,5 +56,9 @@ public interface IDorukDbContext
 
     DbSet<TesvikAnalizIsyeri> TesvikAnalizIsyerleri { get; }
 
+    DbSet<SgkBorcKaydi> SgkBorclari { get; }
+
+    DbSet<IsKazasi> IsKazalari { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
