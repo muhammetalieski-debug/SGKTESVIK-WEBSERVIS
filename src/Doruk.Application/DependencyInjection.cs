@@ -28,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<Tesvik.TesvikAnalizService>();
         services.AddScoped<Tesvik.IsyeriProfilService>();
         services.AddScoped<Tesvik.HizmetListesiAktarmaService>();
+        services.AddScoped<Tesvik.IsKazasiService>();
+        services.AddScoped<Tesvik.BorcService>();
+        services.AddScoped<Tesvik.Ek4Service>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

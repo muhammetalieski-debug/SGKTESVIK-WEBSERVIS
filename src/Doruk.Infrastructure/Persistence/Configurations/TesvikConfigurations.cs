@@ -210,3 +210,56 @@ internal sealed class TesvikAnalizIsyeriConfiguration : IEntityTypeConfiguration
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class SgkBorcKaydiConfiguration : IEntityTypeConfiguration<SgkBorcKaydi>
+{
+    public void Configure(EntityTypeBuilder<SgkBorcKaydi> b)
+    {
+        b.ToTable("sgk_debts");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.Tur).HasColumnName("kind").HasMaxLength(30).IsRequired();
+        b.Property(x => x.Donem).HasColumnName("period");
+        b.Property(x => x.Tutar).HasColumnName("amount").HasPrecision(18, 2);
+        b.Property(x => x.Vade).HasColumnName("due_date");
+        b.Property(x => x.Yapilandirildi).HasColumnName("restructured");
+        b.Property(x => x.OdemeTarihi).HasColumnName("paid_date");
+        b.Property(x => x.Aciklama).HasColumnName("note").HasMaxLength(SgkBorcKaydi.MetinMaxLength);
+        b.Property(x => x.Kaynak).HasColumnName("source").HasMaxLength(10).IsRequired();
+        b.Property(x => x.KullaniciId).HasColumnName("created_by");
+        b.Property(x => x.OlusturmaZamani).HasColumnName("created_at");
+        b.Property(x => x.GuncellemeZamani).HasColumnName("updated_at");
+        b.Ignore(x => x.Acik);
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.TenantId, x.IsyeriId, x.Vade });
+    }
+}
+
+internal sealed class IsKazasiConfiguration : IEntityTypeConfiguration<IsKazasi>
+{
+    public void Configure(EntityTypeBuilder<IsKazasi> b)
+    {
+        b.ToTable("work_accidents");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.IsyeriId).HasColumnName("workplace_id");
+        b.Property(x => x.PersonelId).HasColumnName("employee_id");
+        b.Property(x => x.KazaZamani).HasColumnName("occurred_at");
+        b.Property(x => x.Sonuc).HasColumnName("outcome").HasMaxLength(30).IsRequired();
+        b.Property(x => x.BildirimTarihi).HasColumnName("reported_date");
+        b.Property(x => x.BildirimNo).HasColumnName("report_no").HasMaxLength(50);
+        b.Property(x => x.Aciklama).HasColumnName("note").HasMaxLength(IsKazasi.MetinMaxLength);
+        b.Property(x => x.KullaniciId).HasColumnName("created_by");
+        b.Property(x => x.OlusturmaZamani).HasColumnName("created_at");
+        b.Property(x => x.GuncellemeZamani).HasColumnName("updated_at");
+        b.Ignore(x => x.Agir);
+        b.HasOne<Workplace>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.IsyeriId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Personel>().WithMany().HasForeignKey(x => x.PersonelId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(x => new { x.TenantId, x.IsyeriId, x.KazaZamani });
+    }
+}

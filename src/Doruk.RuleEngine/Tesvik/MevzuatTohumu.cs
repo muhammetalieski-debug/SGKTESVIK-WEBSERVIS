@@ -45,6 +45,8 @@ public static class MevzuatTohumu
         new(ParametreAnahtari.Ek4IssizlikIndirimi, new DateOnly(2019, 1, 1), null, 0.01m, DogrulamaDurumu.Dogrulandi, Destekal + "14"),
         new(ParametreAnahtari.Ek4AsgariCalisan, new DateOnly(2019, 1, 1), null, 10m, DogrulamaDurumu.Dogrulandi, Destekal + "14"),
         new(ParametreAnahtari.Ek4SureYil, new DateOnly(2019, 1, 1), null, 3m, DogrulamaDurumu.Dogrulandi, Destekal + "14"),
+        new(ParametreAnahtari.IsKazasiBildirimIsGunu, new DateOnly(2008, 10, 1), null, 3m, DogrulamaDurumu.Dogrulandi,
+            "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=5510&MevzuatTur=1&MevzuatTertip=5"),
         new(ParametreAnahtari.Sure02828Ay, new DateOnly(2014, 2, 19), null, 60m, DogrulamaDurumu.Dogrulandi, Destekal + "11"),
         new(ParametreAnahtari.ArgeDestekPersoneliOrani, new DateOnly(2008, 3, 12), null, 0.10m, DogrulamaDurumu.Dogrulandi, Destekal + "9"),
         .. Sure06111(),

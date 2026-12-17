@@ -192,6 +192,9 @@ public static class ParametreAnahtari
     public const string Ek4IssizlikIndirimi = "EK4_ISSIZLIK_INDIRIM_PUANI";
     public const string Ek4AsgariCalisan = "EK4_ASGARI_CALISAN";
     public const string Ek4SureYil = "EK4_SURE_YIL";
+
+    /// <summary>İş kazasının SGK'ya bildirim süresi (kazadan sonraki iş günü sayısı), 5510 s.K. m.13.</summary>
+    public const string IsKazasiBildirimIsGunu = "ISKAZASI_BILDIRIM_IS_GUNU";
     public const string Sure02828Ay = "SURE_02828_AY";
     public const string ArgeDestekPersoneliOrani = "ARGE_DESTEK_PERSONELI_AZAMI_ORAN";
 

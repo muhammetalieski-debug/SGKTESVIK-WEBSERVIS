@@ -67,6 +67,8 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
     public DbSet<TesvikAnalizSatiri> TesvikAnalizSatirlari => Set<TesvikAnalizSatiri>();
 
     public DbSet<TesvikAnalizIsyeri> TesvikAnalizIsyerleri => Set<TesvikAnalizIsyeri>();
+    public DbSet<SgkBorcKaydi> SgkBorclari => Set<SgkBorcKaydi>();
+    public DbSet<IsKazasi> IsKazalari => Set<IsKazasi>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -103,6 +105,8 @@ public sealed class DorukDbContext(DbContextOptions<DorukDbContext> options, ITe
         builder.Entity<TesvikAnalizi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<TesvikAnalizSatiri>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<TesvikAnalizIsyeri>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<SgkBorcKaydi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
+        builder.Entity<IsKazasi>().HasQueryFilter(e => e.TenantId == AktifTenantId);
         builder.Entity<SgkCagriKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<DenetimKaydi>().HasQueryFilter(e => AktifSuper || e.TenantId == AktifTenantId);
         builder.Entity<Workplace>().HasQueryFilter(e =>
