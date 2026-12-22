@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Doruk.Api – çok aşamalı derleme. Çalışma imajı root olmayan kullanıcıyla çalışır.
 # Web arayüzü (web/) derlenip API'nin wwwroot klasörüne konur; arayüz ve API aynı adresten sunulur.
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
